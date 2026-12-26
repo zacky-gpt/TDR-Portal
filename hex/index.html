@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TDR-Hex: 深淵の迷宮</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/abyss.css">
+<link rel="stylesheet" href="css/audio.css">
+<link rel="icon" href="../art/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../return.css">
+</head>
+<body>
+<template id="sound-icon">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path class="waves" d="M16 8q3 4 0 8m3-11q5 7 0 14"/><path class="cross" d="m16 9 6 6m0-6-6 6"/></svg>
+</template>
+
+<!-- ==== タイトル ==== -->
+<div id="screen-title" class="screen active">
+  <div class="title-topline"><a class="portal-link" href="../" aria-label="ポータルに戻る">← <img src="../art/mark.svg" alt="">TDR PORTAL</a> <span class="edition">TDR : HEX</span>
+    <button type="button" class="sound-open" aria-haspopup="dialog" aria-label="音量設定"></button>
+  </div>
+  <div class="title-content">
+    <div class="eyebrow">THE LABYRINTH AWAITS</div>
+    <h1 class="title-main">TDR<span>―</span>HEX</h1>
+    <div class="title-sub">深 淵 の 迷 宮</div>
+    <div class="title-rule" aria-hidden="true"><span>◇</span></div>
+    <p class="title-story">魂に座標を。運命に選択を。<br>三つの魂とともに、光の届かない深淵へ。</p>
+    <button id="btn-newgame" class="title-btn">新しく冒険を始める <span aria-hidden="true">↗</span></button>
+    <button id="btn-continue" class="title-btn">冒険を再開する <span aria-hidden="true">→</span></button>
+    <div class="title-caption">TURN-BASED DUNGEON RPG</div>
+  </div>
+  <div class="title-footer"><span>THREE SOULS. ONE DESCENT.</span><span>意志を灯し、深淵を歩め。</span></div>
+</div>
+
+<!-- ==== パーティ作成 ==== -->
+<div id="screen-create" class="screen">
+  <a class="portal-link" href="../" aria-label="ポータルに戻る">← <img src="../art/mark.svg" alt="">TDR PORTAL</a>
+  <button type="button" class="sound-open" aria-haspopup="dialog" aria-label="音量設定"></button>
+  <div class="eyebrow">01 / SOUL FORMATION</div>
+  <h2>パーティ編成</h2>
+  <p class="create-note">
+    3人の魂の座標を <b>スライダー</b> で決める。3軸はそれぞれ対立する2つのステータスのトレードオフで、
+    片方に寄せるともう片方が下がる。合計量はレベルで増える。<br>
+    後衛は物理の与ダメ・被ダメが 0.7倍 (魔法・回復は等倍)。プリセットを選ぶとスライダーが動く。
+  </p>
+  <div id="create-rows"></div>
+  <button id="btn-start" class="title-btn">迷宮へ潜る</button>
+</div>
+
+<!-- ==== ゲーム本体 ==== -->
+<div id="screen-game" class="screen">
+  <div class="game-top">
+    <div class="game-masthead"><a class="game-brand" href="../" aria-label="ポータルに戻る">← TDR—HEX <small>深淵の迷宮</small></a><span class="eyebrow">EXPEDITION RECORD</span></div>
+    <div id="header">
+      <span class="h-item" id="hd-floor">B1F</span>
+      <div class="h-item life-readout">
+        <span id="life-label">寿命 <b id="hd-life">—</b></span>
+        <meter id="life-meter" aria-labelledby="life-label" min="0" max="1" value="0"></meter>
+      </div>
+      <span class="h-item">探索 <b id="hd-explore">0</b>回</span>
+      <span class="h-item">階段 <b id="hd-stairs">未発見</b></span>
+      <button type="button" class="sound-open" aria-haspopup="dialog" aria-label="音量設定"></button>
+    </div>
+  </div>
+  <div id="game-view" role="region" aria-label="迷宮とパーティの状況" tabindex="0">
+    <section id="dungeon-scene" aria-label="迷宮の風景">
+      <div class="scene-top"><span id="scene-mode">EXPLORATION</span><span id="scene-depth">DEPTH / 01</span></div>
+      <div class="scene-intro"><span class="eyebrow">BEYOND THE LIGHT</span><h2 id="scene-title">深淵への入口</h2><p id="scene-description">静寂の奥に、まだ見ぬ道が続いている。</p></div>
+      <div id="enemies"></div>
+      <div class="scene-bottom"><span id="scene-status">◇ 探索中</span><span id="scene-round"></span></div>
+    </section>
+    <section aria-labelledby="log-label">
+      <div class="section-label"><span id="log-label">冒険の記録</span><span>CHRONICLE</span></div>
+      <button id="log-toggle" type="button" aria-controls="log" aria-expanded="false">ログをすべて見る</button>
+      <div id="log"></div>
+    </section>
+  </div>
+  <div id="party" role="group" aria-label="パーティのHPとMP"></div>
+  <section id="command-panel" aria-label="コマンド">
+    <div id="cmd-caption"></div>
+    <div id="commands"></div>
+    <details id="command-help-toggle">
+      <summary>効果を見て選ぶ</summary>
+      <div id="cmd-help" role="status" aria-live="polite">
+        <strong id="cmd-help-kind">操作の説明</strong>
+        <span id="cmd-help-text">コマンドを選ぶと、ここに効果が表示されます。</span>
+      </div>
+      <button id="cmd-confirm" class="cmd primary" type="button" disabled>実行</button>
+    </details>
+  </section>
+</div>
+
+<!-- ==== 終了画面 ==== -->
+<div id="screen-end" class="screen">
+  <div class="eyebrow">THE END OF YOUR DESCENT</div>
+  <div id="end-title">GAME OVER</div>
+  <div id="end-msg"></div>
+  <button type="button" class="sound-open" aria-haspopup="dialog" aria-label="音量設定"></button>
+  <button id="btn-restart" class="title-btn">タイトルへ戻る</button>
+</div>
+
+<!-- ==== モーダル ==== -->
+<div id="modal">
+  <div class="modal-box">
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+    <button id="modal-close">閉じる</button>
+  </div>
+</div>
+
+<dialog id="party-detail" class="modal-box" aria-labelledby="party-detail-title">
+  <h3 id="party-detail-title"></h3>
+  <div id="party-detail-body"></div>
+  <div class="party-detail-actions">
+    <button class="cmd" id="party-change-job" type="button">転職</button>
+    <button class="cmd" id="party-change-row" type="button">隊列変更</button>
+    <form method="dialog"><button class="cmd" autofocus>閉じる</button></form>
+  </div>
+</dialog>
+
+<dialog id="sound-settings" class="modal-box" aria-labelledby="sound-title">
+  <h3 id="sound-title">音量設定</h3>
+  <p id="sound-error" hidden>このブラウザでは音声を再生できません。</p>
+  <label for="sound-bgm">BGM <output id="value-bgm" for="sound-bgm"></output></label>
+  <input type="range" id="sound-bgm" min="0" max="100">
+  <label for="sound-se">効果音 <output id="value-se" for="sound-se"></output></label>
+  <input type="range" id="sound-se" min="0" max="100">
+  <form method="dialog">
+    <label><input id="sound-mute" type="checkbox"> ミュート</label>
+    <button class="cmd" autofocus>閉じる</button>
+  </form>
+</dialog>
+
+<script src="js/audio/engine.js"></script>
+<script src="js/audio/instruments.js"></script>
+<script src="js/audio/music.js"></script>
+<script src="js/audio/effects.js"></script>
+<script src="js/audio/events.js"></script>
+<script src="js/data.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/state.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

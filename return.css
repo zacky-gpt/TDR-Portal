@@ -1,0 +1,11 @@
+.portal-link {
+  display:inline-flex; align-items:center; min-height:36px; gap:.45em;
+  color:#ecd3a0; text-decoration:none; letter-spacing:.12em; font:14px Georgia,serif;
+}
+.portal-link:hover {text-decoration:underline;text-underline-offset:4px}
+.portal-link:focus-visible {outline:2px solid #ffe6af;outline-offset:2px}
+.portal-link img {width:23px; height:26px}
+#screen-create > .portal-link {margin-bottom:12px}
+#screen-title .portal-link {margin-right:auto}
+#screen-game a.game-brand {text-decoration:none}
+#screen-game a.game-brand:hover {text-decoration:underline}

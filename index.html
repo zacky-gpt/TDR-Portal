@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090e16">
+  <meta name="description" content="TDRシリーズのゲームポータル。3人の魂と迷宮を進む「TDR-Hex」と、潮の引いた街で戦う「TDR-Origin」をブラウザでプレイ。">
+  <title>TDR Portal ｜ 冒険を選ぶ</title>
+  <link rel="icon" href="art/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="portal.css">
+  <script src="portal.js" defer></script>
+</head>
+<body>
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15M5 8l4 1m-4 3 4 1m10-5-4 1m4 3-4 1"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M10 11h2v6m-2 0h4m-2-10v.6"/></symbol>
+    <symbol id="pc" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="1.5"/><path d="M12 17v4m-5 0h10"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 19h2"/></symbol>
+    <symbol id="keyboard" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.5m2.8 0h.5m2.8 0h.5m2.8 0h.5m2.8 0h.5M5 12h.5m2.8 0h.5m2.8 0h.5m2.8 0h.5m2.8 0h.5M8 15h8"/></symbol>
+    <symbol id="play" viewBox="0 0 20 20"><path d="M4 2 18 10 4 18Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="star" viewBox="0 0 28 28"><path d="M14 0l2 11 10 3-10 3-2 11-2-11-10-3 10-3Z" fill="currentColor" stroke="none"/><path d="m7 7 14 14m0-14L7 21"/></symbol>
+    <symbol id="corner" viewBox="0 0 60 60"><path d="M1 60V1h59M6 45V6h39M1 27l8-8V9h10l8-8M6 6l13 13"/><path d="M13 13h6v6h-6Z" fill="currentColor" transform="rotate(45 16 16)"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  </svg>
+  <div class="sky" aria-hidden="true"><canvas></canvas></div>
+  <header>
+    <div class="brand"><img src="art/mark.svg" width="42" height="46" alt="">TDR <span>PORTAL</span></div>
+    <nav aria-label="ご案内">
+      <button data-open="about"><svg aria-hidden="true"><use href="#info"/></svg>TDRについて</button>
+      <button data-open="guide"><svg aria-hidden="true"><use href="#book"/></svg>プレイガイド</button>
+    </nav>
+  </header>
+  <main>
+    <div class="heading">
+      <div class="ornament" lang="en">GAME SELECT</div>
+      <h1>冒険を選ぶ</h1>
+    </div>
+    <div class="games">
+      <a class="game hex" href="hex/" aria-labelledby="hex-title hex-jp hex-action" aria-describedby="hex-status hex-meta">
+        <img class="cover" src="art/hex.webp" alt="" fetchpriority="high">
+        <span class="status" id="hex-status">公開中</span>
+        <div class="details">
+          <h2 id="hex-title" lang="en">TDR-Hex</h2>
+          <div class="subtitle" id="hex-jp">深淵の迷宮</div>
+          <div class="meta" id="hex-meta">ターン制ダンジョンRPG<span><svg aria-hidden="true"><use href="#pc"/></svg><svg aria-hidden="true"><use href="#phone"/></svg>PC・スマホ</span></div>
+          <div class="action" id="hex-action"><svg aria-hidden="true"><use href="#play"/></svg>プレイする</div>
+        </div>
+      </a>
+      <a class="game origin" href="origin/" aria-labelledby="origin-title origin-jp origin-action" aria-describedby="origin-status origin-meta">
+        <img class="cover" src="art/origin.webp" alt="" fetchpriority="high">
+        <span class="status" id="origin-status">試作版</span>
+        <div class="details">
+          <h2 id="origin-title" lang="en">TDR-Origin</h2>
+          <div class="subtitle" id="origin-jp">潮鐘の街</div>
+          <div class="meta" id="origin-meta">俯瞰アクションRPG<span><svg aria-hidden="true"><use href="#keyboard"/></svg>PC・キーボード</span></div>
+          <div class="action" id="origin-action"><svg aria-hidden="true"><use href="#play"/></svg>プレイする</div>
+        </div>
+      </a>
+    </div>
+  </main>
+  <footer><div class="ornament"><svg aria-hidden="true"><use href="#star"/></svg></div><small>© TDR Project</small></footer>
+  <dialog id="about" aria-labelledby="about-title">
+    <form method="dialog"><button aria-label="閉じる" autofocus><svg><use href="#close"/></svg></button></form>
+    <div class="ornament">TDR PROJECT</div>
+    <h2 id="about-title">TDRについて</h2>
+    <p>火を育てると筋力が伸び、氷に傾けると知性が伸びる。TDRは、火と氷、土と風、雷と水の3つの軸でキャラクターの個性が決まるRPGシリーズです。</p>
+    <h3>TDR-Hex　深淵の迷宮</h3>
+    <p>限りある寿命を分け合う3人の冒険者。磁場の変動を受け入れるか、寿命を使って抵抗するか。仲間の転職を見据えながら地下10階の主を目指します。</p>
+    <h3>TDR-Origin　潮鐘の街</h3>
+    <p>潮が戻ると、街はひとつ名前を忘れる。残された時間を寄り道と休息に振り分け、属性の成長で技の性質を変えながら鐘楼へ。試作版では第1区「干潮区」を遊べます。</p>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <form method="dialog"><button aria-label="閉じる" autofocus><svg><use href="#close"/></svg></button></form>
+    <div class="ornament">PLAY GUIDE</div>
+    <h2 id="guide-title">プレイガイド</h2>
+    <h3>TDR-Hex　深淵の迷宮</h3>
+    <p>クリックまたはタップで操作。最初はそのままの編成で「迷宮へ潜る」を選べます。探索中に仲間を選ぶと、能力の確認や転職、隊列の変更ができます。</p>
+    <p class="note">同じ端末・ブラウザに自動保存されます。新しい冒険で迷宮に入ると、以前のセーブは上書きされます。</p>
+    <h3>TDR-Origin　潮鐘の街</h3>
+    <p>PCとキーボードが必要です。メニューはマウスで操作します。</p>
+    <dl>
+      <dt>WASD / 矢印</dt><dd>移動</dd>
+      <dt>J</dt><dd>通常攻撃（長押しで連撃）</dd>
+      <dt>K</dt><dd>回避（直前に避けると次の職技を強化）</dd>
+      <dt>L / U</dt><dd>職技 / 薬を使う</dd>
+      <dt>Esc</dt><dd>一時停止・再開</dd>
+    </dl>
+    <p class="note">試作版の進行は保存されません。ページを離れると最初からになります。</p>
+  </dialog>
+</body>
+</html>
