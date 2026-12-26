@@ -68,10 +68,10 @@ DATA.ART = {
 // ---- パーティ作成プリセット (TDR初期値) ----
 DATA.PRESETS = [
   { id: 'fighter',  name: '戦士型',     desc: 'STR/VIT寄り。前衛の壁兼アタッカー', axes: { T: 70, D: 65, R: 50 } },
-  { id: 'mage',     name: '魔法型',     desc: 'INT寄り。必中魔法で削る',           axes: { T: 25, D: 40, R: 55 } },
-  { id: 'priest',   name: '僧侶型',     desc: 'MND寄り。回復と物理受け',           axes: { T: 40, D: 55, R: 25 } },
-  { id: 'thief',    name: '盗賊型',     desc: 'AGI/DEX寄り。回避と罠解除',         axes: { T: 50, D: 28, R: 70 } },
-  { id: 'sniper',   name: '狙撃型',     desc: 'DEX特化。クリティカルで貫く',       axes: { T: 55, D: 45, R: 80 } },
+  { id: 'mage',     name: '魔法型',     desc: 'INT寄り。必中魔法で削る',           axes: { T: 30, D: 40, R: 55 } },
+  { id: 'priest',   name: '僧侶型',     desc: 'MND寄り。回復と物理受け',           axes: { T: 40, D: 55, R: 30 } },
+  { id: 'thief',    name: '盗賊型',     desc: 'AGI/DEX寄り。回避と罠解除',         axes: { T: 50, D: 30, R: 70 } },
+  { id: 'sniper',   name: '狙撃型',     desc: 'DEX特化。クリティカルで貫く',       axes: { T: 55, D: 45, R: 70 } },
   { id: 'balance',  name: 'バランス型', desc: '全て中庸。Novice適性・器用貧乏',    axes: { T: 50, D: 50, R: 50 } },
 ];
 
@@ -321,6 +321,7 @@ DATA.CONST = {
   LIFE_START: 59,
   EXPLORE_COST: 1,
   REST_COST: 3,
+  CHEST_MP: 2,            // 罠探知・罠解除それぞれの消費MP
   CLOCK_RECOVERY: 5,
   MAX_FLOOR: 10,
   BOSS_FLOORS: { 5: 'overlord', 10: 'dungeonlord' },

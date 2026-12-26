@@ -263,9 +263,11 @@ Logic.checkJobUnlock = function (ch, unlockedJobs) {
 };
 
 // ---------- 敵生成 ----------
-Logic.makeEnemy = function (enemyId, floor) {
+Logic.makeEnemy = function (enemyId, floor, groupSize = 1) {
   const def = DATA.ENEMIES[enemyId];
-  const level = Math.max(1, floor + def.lvOff - (!def.boss && floor >= 3 && floor <= 7 ? 1 : 0));
+  // B3〜B7では複数出現時だけ従来のレベル緩和を残す。
+  const relief = !def.boss && groupSize > 1 && floor >= 3 && floor <= 7;
+  const level = Math.max(1, floor + def.lvOff - (relief ? 1 : 0));
   const e = {
     id: def.id, name: def.name, level, axes: Object.assign({}, def.axes),
     race: 'human', job: null, row: 'front', buffs: [], stance: null,

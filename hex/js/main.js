@@ -59,16 +59,22 @@ function init() {
 
 function showCreate() { UI.show('screen-create'); }
 
+// 初期配分はプリセット・自由設定ともに50±20。冒険中の軸変動には適用しない。
+const CREATE_MIN = 30;
+const CREATE_MAX = 70;
+
 function buildCreateForm() {
   const box = UI.$('create-rows');
   box.innerHTML = '';
+  box.style.setProperty('--lower', CREATE_MIN + '%');
+  box.style.setProperty('--upper', CREATE_MAX + '%');
+  UI.$('create-limits').textContent = CREATE_MIN + '〜' + CREATE_MAX;
   const defaults = [
     { name: 'Alto', preset: 'fighter', row: 'front' },
     { name: 'Blume', preset: 'thief', row: 'front' },
     { name: 'Ciel', preset: 'mage', row: 'back' },
   ];
   defaults.forEach((d, i) => {
-    const preset = DATA.PRESETS.find(p => p.id === d.preset);
     const row = document.createElement('div');
     row.className = 'create-row';
     let presetBtns = '';
@@ -82,11 +88,14 @@ function buildCreateForm() {
       sliders +=
         '<div class="slider-row ax-' + key + '">' +
         '<span class="sl-pole low ' + UI.sc(info.lowKey) + '">' + info.low + '</span>' +
-        '<input type="range" aria-label="魂' + (i + 1) + ' ' + info.lowKey + 'と' + info.highKey + 'の配分" min="0" max="100" step="1" value="' + preset.axes[key] +
-        '" id="cr-' + key + '-' + i + '" data-i="' + i + '" class="axis-slider">' +
+        '<span class="axis-track">' +
+        '<span class="axis-fence low" aria-hidden="true"></span>' +
+        '<span class="axis-fence high" aria-hidden="true"></span>' +
+        '<input type="range" aria-label="魂' + (i + 1) + ' ' + info.lowKey + 'と' + info.highKey + 'の配分" aria-describedby="create-rule"' +
+        ' min="' + CREATE_MIN + '" max="' + CREATE_MAX + '" id="cr-' + key + '-' + i + '" data-i="' + i + '" class="axis-slider"></span>' +
         '<span class="sl-pole high ' + UI.sc(info.highKey) + '">' + info.high + '</span>' +
         '<span class="sl-val"><em>' + key + '</em>' +
-        '<b id="cr-val-' + key + '-' + i + '">' + preset.axes[key] + '</b></span>' +
+        '<b id="cr-val-' + key + '-' + i + '"></b></span>' +
         '</div>';
     }
     row.innerHTML =
@@ -101,20 +110,21 @@ function buildCreateForm() {
       '<div class="slider-box">' + sliders + '</div>' +
       '<div class="create-preview" id="cr-prev-' + i + '"></div>';
     box.appendChild(row);
+    applyCreatePreset(i, d.preset);
   });
   // スライダー/プリセットのイベント
   for (const el of document.querySelectorAll('.axis-slider')) {
     el.addEventListener('input', () => updateCreatePreview(Number(el.dataset.i)));
   }
   for (const btn of document.querySelectorAll('.preset-btn')) {
-    btn.addEventListener('click', () => {
-      const i = Number(btn.dataset.i);
-      const p = DATA.PRESETS.find(x => x.id === btn.dataset.p);
-      for (const key of ['T', 'D', 'R']) UI.$('cr-' + key + '-' + i).value = p.axes[key];
-      updateCreatePreview(i);
-    });
+    btn.addEventListener('click', () => applyCreatePreset(Number(btn.dataset.i), btn.dataset.p));
   }
-  for (let i = 0; i < 3; i++) updateCreatePreview(i);
+}
+
+function applyCreatePreset(i, id) {
+  const preset = DATA.PRESETS.find(p => p.id === id);
+  for (const key of ['T', 'D', 'R']) UI.$('cr-' + key + '-' + i).value = preset.axes[key];
+  updateCreatePreview(i);
 }
 
 // 作成画面: スライダーの値からLv1ステータスを即時プレビュー
@@ -342,43 +352,73 @@ function startChest() {
   renderChestCommands();
 }
 
-function bestStat(key) {
-  return g.alive().reduce((m, c) => Math.max(m, c.stats[key]), 0);
+// 生存者の最高値が同じなら残りMP、さらに同じなら隊列順で決める。
+function chestActor(key) {
+  return g.alive().reduce((best, ch) =>
+    !best || ch.stats[key] > best.stats[key] ||
+    (ch.stats[key] === best.stats[key] && ch.mp > best.mp) ? ch : best, null);
 }
 
 function renderChestCommands() {
   const c = g.chest;
-  const info = c.revealed === null ? '罠の有無: 不明' :
-    (c.revealed ? '⚠ 罠がある！' : '罠はない');
-  UI.renderCommands([
-    {
-      id: 'inspect', label: '鑑定 (INT)', disabled: c.inspected, onClick: chestInspect,
-      title: 'パーティ最高INTで罠を見抜く',
-    },
-    { id: 'disarm', label: '解除して開ける (DEX)', onClick: chestDisarm, title: '失敗すると罠が発動' },
-    { id: 'force', label: '強引に開ける', onClick: () => chestOpen(true), title: '罠があれば必ず発動' },
+  const safe = c.revealed === false;
+  const info = safe ? '罠なし' : c.revealed ? '⚠ 罠がある！' : '罠の有無は不明';
+  const cost = DATA.CONST.CHEST_MP;
+  function command(id, label, key, onClick, help) {
+    const actor = chestActor(key);
+    const short = actor.mp < cost;
+    return {
+      id, label: label + ' (' + key + ')', onClick, disabled: short,
+      kind: actor.name + (short ? ' · MP不足' : ' · MP −' + cost),
+      title: actor.name + '（' + key + ' ' + actor.stats[key] + '）がMPを' + cost + '消費。' + help,
+    };
+  }
+  const buttons = [];
+  if (!c.inspected) buttons.push(command('inspect', '罠探知', 'INT', chestInspect, '罠の有無を一度だけ調べる。'));
+  if (!safe) buttons.push(command('disarm', '罠解除', 'DEX', chestDisarm, '解除して開ける。罠がなくてもMPを使い、失敗すると罠が発動。'));
+  buttons.push(
+    { id: 'force', label: safe ? '開ける' : '強引に開ける', kind: 'MP消費なし', onClick: chestOpen,
+      title: safe ? '安全に開けられる。' : '罠があれば必ず発動。' },
     { id: 'leave', label: '立ち去る', onClick: chestIgnore },
-  ], '宝箱 — ' + info, true, { menu: 'chest' });
+  );
+  UI.renderCommands(buttons, '宝箱 — ' + info, true, { menu: 'chest' });
+}
+
+function payChestMP(key) {
+  const actor = chestActor(key);
+  const cost = DATA.CONST.CHEST_MP;
+  if (!actor || actor.mp < cost) return null;
+  actor.mp -= cost;
+  UI.log(actor.name + ' が' + (key === 'INT' ? '罠探知' : '罠解除') + '（MP −' + cost + '）');
+  return actor;
 }
 
 function chestInspect() {
+  if (!g.chest || g.chest.inspected) return;
+  const actor = payChestMP('INT');
+  if (!actor) return;
   g.chest.inspected = true;
-  const chance = Math.min(0.95, 0.3 + bestStat('INT') * 0.01);
+  const chance = Math.min(0.95, 0.3 + actor.stats.INT * 0.01);
   if (Math.random() < chance) {
     g.chest.revealed = g.chest.trap;
-    UI.log('鑑定成功。' + (g.chest.trap ? '罠が仕掛けられている！' : '罠はないようだ。'));
+    UI.log('探知成功。' + (g.chest.trap ? '罠が仕掛けられている！' : '罠はないようだ。'));
   } else {
-    UI.log('鑑定失敗……中身は分からない。');
+    UI.log('探知失敗……罠の有無は分からない。');
   }
+  g.save();
+  renderAll();
   renderChestCommands();
 }
 
 function chestDisarm() {
+  if (!g.chest || g.chest.revealed === false) return;
+  const actor = payChestMP('DEX');
+  if (!actor) return;
   if (!g.chest.trap) {
     UI.log('罠はなかった。そのまま開けた。');
     return chestLoot();
   }
-  const chance = Math.min(0.95, 0.3 + bestStat('DEX') * 0.01);
+  const chance = Math.min(0.95, 0.3 + actor.stats.DEX * 0.01);
   if (Math.random() < chance) {
     UI.log('罠を解除した！', 'good');
     chestLoot();
@@ -390,7 +430,7 @@ function chestDisarm() {
   }
 }
 
-function chestOpen(force) {
+function chestOpen() {
   if (g.chest.trap) {
     UI.log('罠が発動した！', 'bad');
     triggerTrap();
@@ -459,7 +499,7 @@ function makeEncounter(includeClass2 = true, includeLateClass2 = includeClass2) 
       if (ids[0] === 'gate_sentinel' && ids[1] === 'magician') ids[1] = 'lantern_mendicant';
     }
   }
-  return ids.map(id => Logic.makeEnemy(id, g.floor));
+  return ids.map(id => Logic.makeEnemy(id, g.floor, ids.length));
 }
 
 function startBattle(enemies) {
@@ -497,8 +537,9 @@ function processQueue() {
   if (unit.hp <= 0) return processQueue();
   if (unit.isEnemy) {
     renderAll();
+    UI.showEnemyTurn?.(b.enemies.indexOf(unit));
     UI.renderCommands([], unit.name + ' の手番');
-    setTimeout(() => { if (g.battle === b) enemyAct(unit); }, 350);
+    setTimeout(() => { if (g.battle === b) enemyAct(unit); }, 220);
   } else {
     unit.stance = null; // 防御姿勢は自分の手番開始で解除
     renderAll(g.party.indexOf(unit));
@@ -799,7 +840,7 @@ function markStrikeTarget(enemy, round) {
 }
 
 // 発動した技は敵の手番を消費する。予告だけなら通常の行動を続ける。
-function useEnemyTechnique(enemy) {
+function useEnemyTechnique(enemy, attack) {
   if (enemy.healing) {
     const target = enemy.healing;
     enemy.healing = null;
@@ -811,7 +852,7 @@ function useEnemyTechnique(enemy) {
     } else {
       UI.log(enemy.name + ' の回復は対象を失った。');
     }
-    return true;
+    return '水灯';
   }
 
   if (enemy.ai.heal) {
@@ -826,7 +867,7 @@ function useEnemyTechnique(enemy) {
     const target = g.party[enemy.marked.memberIdx];
     enemy.marked = null;
     if (target?.hp > 0) {
-      const strike = resolveCombatAttack(enemy, target, { atkType: 'phys', pwr: enemy.ai.markedStrike, base: 'DEX2' });
+      const strike = attack(target, { atkType: 'phys', pwr: enemy.ai.markedStrike, base: 'DEX2' });
       for (const line of strike.log) UI.log(line);
       if (strike.hit) applyDamage(target, strike.dmg, enemy.name + ' の紫針');
       else UI.log(target.name + ' は紫針を回避！', 'good');
@@ -834,7 +875,7 @@ function useEnemyTechnique(enemy) {
     } else {
       UI.log(enemy.name + ' の狙撃は対象を失った。');
     }
-    return true;
+    return '紫針';
   }
 
   if (enemy.ai.markedStrike && !enemy.marked && g.battle.round % 3 === 1) {
@@ -845,18 +886,18 @@ function useEnemyTechnique(enemy) {
       const target = enemy.runeTarget;
       enemy.runeTarget = null;
       if (target.hp > 0) {
-        const strike = resolveCombatAttack(enemy, target, { atkType: 'mag', pwr: enemy.ai.rune, critBonus: 0.15 });
+        const strike = attack(target, { atkType: 'mag', pwr: enemy.ai.rune, critBonus: 0.15 });
         for (const line of strike.log) UI.log(line);
         applyDamage(target, strike.dmg, enemy.name + ' の刻印魔弾');
       } else {
         UI.log(enemy.name + ' の刻印は対象を失った。');
       }
-      return true;
+      return '刻印魔弾';
     }
     if (g.battle.round % 3 === 1) {
       enemy.runeTarget = lowestHealth(g.alive());
       UI.log(enemy.name + ' が ' + enemy.runeTarget.name + ' に刻印を刻んだ！', 'bad');
-      return true;
+      return '刻印';
     }
   }
 
@@ -864,18 +905,18 @@ function useEnemyTechnique(enemy) {
     const target = pickRandom(g.frontRow());
     UI.log(enemy.name + ' の熾火の連牙！', 'bad');
     for (let hit = 0; hit < 2 && enemy.hp > 0 && target.hp > 0; hit++) {
-      const strike = resolveCombatAttack(enemy, target, { atkType: 'phys', pwr: enemy.ai.pounce });
+      const strike = attack(target, { atkType: 'phys', pwr: enemy.ai.pounce });
       for (const line of strike.log) UI.log(line);
       if (strike.hit) applyDamage(target, strike.dmg, enemy.name + ' の連牙');
       if (strike.counter) applyDamage(enemy, strike.counter, target.name + ' の反撃');
     }
-    return true;
+    return '熾火の連牙';
   }
 
   if (enemy.ai.ward && !enemy.ward && g.battle.round % 3 === 0) {
     enemy.ward = true;
     UI.log(enemy.name + ' が魔法を防ぐ結界を張った。', 'bad');
-    return true;
+    return '結界';
   }
 
   return false;
@@ -883,14 +924,29 @@ function useEnemyTechnique(enemy) {
 
 // ---- 敵の手番 ----
 function enemyAct(e) {
-  if (!g.battle || e.hp <= 0) return processQueue();
-  let opts, target;
-  if (useEnemyTechnique(e)) {
-    renderAll();
-    if (!checkWipe() && !checkBattleEnd()) processQueue();
-    return;
-  }
+  const battle = g.battle;
+  if (!battle || e.hp <= 0) return processQueue();
 
+  // 対象ごとに連撃を合算。全段回避はダメージ0と区別して表示する。
+  const impacts = new Map();
+  function attack(target, opts) {
+    const result = resolveCombatAttack(e, target, opts);
+    const index = g.party.indexOf(target);
+    if (result.hit) impacts.set(index, (impacts.get(index) || 0) + result.dmg);
+    else if (!impacts.has(index)) impacts.set(index, null);
+    return result;
+  }
+  const label = useEnemyTechnique(e, attack) || performEnemyAction(e, attack);
+  renderAll();
+  function finish() {
+    if (g.battle === battle && !checkWipe()) processQueue();
+  }
+  if (!UI.showEnemyImpact) return finish(); // 画面のないシミュレーター
+  UI.showEnemyImpact(battle.enemies.indexOf(e), e.name + ' の' + label, impacts);
+  setTimeout(finish, 440);
+}
+
+function performEnemyAction(e, attack) {
   // ---- タメ攻撃の解放 (前ターンに予告済み) ----
   if (e.charging) {
     let tgt = g.party[e.charging.memberIdx];
@@ -899,7 +955,7 @@ function enemyAct(e) {
       tgt = front[Math.floor(Math.random() * front.length)];
     }
     e.charging = null;
-    const res = resolveCombatAttack(e, tgt, { atkType: 'phys', pwr: 2.2 });
+    const res = attack(tgt, { atkType: 'phys', pwr: 2.2 });
     for (const l of res.log) UI.log(l);
     if (res.evaded) {
       UI.log(tgt.name + ' は ' + e.name + ' の渾身の一撃を回避！', 'good');
@@ -908,10 +964,7 @@ function enemyAct(e) {
       applyDamage(tgt, res.dmg, e.name + ' の渾身の一撃');
       if (res.counter) applyDamage(e, res.counter, tgt.name + ' の反撃');
     }
-    renderAll();
-    if (checkWipe()) return;
-    if (checkBattleEnd()) return;
-    return processQueue();
+    return '渾身の一撃';
   }
 
   const ai = e.ai || {};
@@ -928,13 +981,10 @@ function enemyAct(e) {
     const label = ai.aoe ? '滅びの波動' : '魔法弾';
     UI.log(e.name + ' の' + label + '！', 'bad');
     for (const tgt of targets) {
-      const res = resolveCombatAttack(e, tgt, { atkType: 'mag', pwr: ai.magicPwr || 1.2 });
+      const res = attack(tgt, { atkType: 'mag', pwr: ai.magicPwr || 1.2 });
       applyDamage(tgt, res.dmg, label);
     }
-    renderAll();
-    if (checkWipe()) return;
-    if (checkBattleEnd()) return;
-    return processQueue();
+    return label;
   }
 
   // ---- タメ開始: 狙いを予告する ----
@@ -942,16 +992,15 @@ function enemyAct(e) {
     const tgt = pickRandom(g.frontRow());
     e.charging = { memberIdx: g.party.indexOf(tgt) };
     UI.log('⚠ ' + e.name + ' は大きく力を溜めている…… 狙い: ' + tgt.name, 'bad');
-    renderAll();
-    return processQueue();
+    return '溜め';
   }
 
   // ---- 物理系: 前衛優先 ----
-  target = pickRandom(g.frontRow());
-  opts = (ai.strong && Math.random() < ai.strong)
+  const target = pickRandom(g.frontRow());
+  const opts = (ai.strong && Math.random() < ai.strong)
     ? { atkType: 'phys', pwr: 1.6, label: '強撃' }
     : { atkType: 'normal', pwr: 1.0, label: '攻撃' };
-  const res = resolveCombatAttack(e, target, opts);
+  const res = attack(target, opts);
   for (const l of res.log) UI.log(l);
   if (res.evaded) {
     UI.log(target.name + ' は ' + e.name + ' の' + opts.label + 'を回避！');
@@ -960,10 +1009,7 @@ function enemyAct(e) {
     applyDamage(target, res.dmg, e.name + ' の' + opts.label);
     if (res.counter) applyDamage(e, res.counter, target.name + ' の反撃');
   }
-  renderAll();
-  if (checkWipe()) return;
-  if (checkBattleEnd()) return;
-  processQueue();
+  return opts.label;
 }
 
 // ---- ダメージ適用 (Guts判定込み) ----
@@ -1187,6 +1233,7 @@ function changeJob(idx, id) {
   UI.log(c.name + ' は ' + job.name + ' になった！', 'sys');
   g.save();
   renderAll();
+  if (g.chest) renderChestCommands();
   return true;
 }
 

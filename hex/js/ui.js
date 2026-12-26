@@ -86,7 +86,11 @@ UI.renderParty = function (g, activeIdx) {
     card.setAttribute('aria-haspopup', 'dialog');
     if (i === activeIdx) card.setAttribute('aria-current', 'true');
     const marker = ch.hp <= 0 ? ' ×' : targeted.has(i) ? ' ⚠' : '';
-    card.innerHTML = '<span class="party-name">' + UI.esc(ch.name) + marker + '</span>' +
+    const remaining = Math.max(0, ch.next - ch.exp);
+    card.innerHTML = '<span class="party-heading">' +
+      '<span class="party-name">' + UI.esc(ch.name) + marker + '</span>' +
+      '<span class="party-progress"><span><b>Lv' + ch.level + '</b> ' + UI.esc(DATA.JOBS[ch.job].name) + '</span>' +
+      '<span title="次のレベルまでの残り経験値">NEXT ' + remaining + '</span></span></span>' +
       UI.resourceStrip('HP', ch.hp, ch.maxhp) + UI.resourceStrip('MP', ch.mp, ch.maxmp);
     box.appendChild(card);
   });
@@ -215,6 +219,22 @@ UI.renderEnemies = function (g) {
     el.dataset.enemy = i;
     area.appendChild(el);
   });
+};
+
+// 手番ごとにカードを描き直すため、次の描画で強調も解除される。
+UI.showEnemyTurn = function (index) {
+  UI.$('enemies').querySelector('[data-enemy="' + index + '"]').classList.add('is-acting');
+};
+
+UI.showEnemyImpact = function (index, caption, impacts) {
+  UI.$('cmd-caption').textContent = caption;
+  const enemy = UI.$('enemies').querySelector('[data-enemy="' + index + '"]');
+  enemy.classList.add('is-acting', impacts.size ? 'is-striking' : 'is-casting');
+  for (const [member, damage] of impacts) {
+    const card = UI.$('party').querySelector('[data-member="' + member + '"]');
+    card.classList.add(damage === null ? 'dodged' : 'took-hit');
+    card.dataset.impact = damage === null ? '回避' : '−' + damage;
+  }
 };
 
 // 4×2 のアトラスをSVGの表示範囲で切り出す。未知の敵は既存のSVGへフォールバック。

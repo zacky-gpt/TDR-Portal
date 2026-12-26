@@ -18,6 +18,7 @@ class GameState {
     this.unlockedJobs = ['novice'];
     this.items = { potion: 1, ether: 1, bomb: 0 };
     this.battle = null;          // { enemies: [], order: [], turnIdx, actIdx }
+    this.chest = null;
     this.pendingFlux = null;     // { axis, dir, target } 磁場変動の予告
     this.pendingGrowth = [];     // レベルアップ時のTDR選択待ち [{memberIdx}]
     this.bossDefeated = {};      // { 5: true, ... }

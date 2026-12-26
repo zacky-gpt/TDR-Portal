@@ -233,11 +233,72 @@ button:disabled {
   padding:5px 10px
 }
 .slider-box {
-  margin:22px 0 18px
+  margin:14px 0 10px
 }
 .slider-row {
-  margin-bottom:13px
+  margin-bottom:2px
 }
+#create-limits { color:var(--gold); white-space:nowrap; }
+.axis-track {
+  --left-color:var(--c-int);
+  --right-color:var(--c-str);
+  position:relative;
+  flex:1;
+  min-width:0;
+  height:36px;
+}
+.ax-D .axis-track { --left-color:var(--c-agi); --right-color:var(--c-vit); }
+.ax-R .axis-track { --left-color:var(--c-mnd); --right-color:var(--c-dex); }
+.axis-track::before {
+  content:"";
+  position:absolute;
+  inset:50% calc(100% - var(--upper)) auto var(--lower);
+  transform:translateY(-50%);
+  height:6px;
+  border-radius:3px;
+  background:linear-gradient(90deg,var(--left-color),#536267,var(--right-color));
+}
+/* 左右の柵は操作範囲外。金の支柱とつまみの間に半径分の余白を残す。 */
+.axis-fence {
+  position:absolute;
+  top:calc(50% - 7px);
+  height:14px;
+}
+.axis-fence::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(#907e57,#907e57) 0 3px / 100% 1px no-repeat,
+    linear-gradient(#695d43,#695d43) 0 10px / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, #917d5777 0 2px, transparent 2px 10px);
+  mask-image:linear-gradient(90deg, #0003, #000 80%);
+}
+.axis-fence.low { left:0; width:calc(var(--lower) - 9px); }
+.axis-fence.high { right:0; width:calc(100% - var(--upper) - 9px); transform:scaleX(-1); }
+.axis-fence::after {
+  content:"";
+  position:absolute;
+  right:0;
+  top:-5px;
+  width:8px;
+  height:24px;
+  background:linear-gradient(90deg,#967245,#ffe1a2 45%,#b78a50);
+  clip-path:polygon(50% 0,100% 26%,68% 32%,68% 87%,100% 100%,0 100%,32% 87%,32% 32%,0 26%);
+}
+/* ブラウザがつまみの中心を移動させる範囲に合わせ、左右に半径8px分を足す。 */
+#screen-create .axis-slider {
+  position:absolute;
+  top:0;
+  left:calc(var(--lower) - 8px);
+  width:calc(var(--upper) - var(--lower) + 16px);
+  min-width:0;
+  height:100%;
+  background:transparent;
+  touch-action:pan-y;
+}
+#screen-create .axis-slider:focus-visible { outline:2px solid var(--neon); }
+.axis-slider::-moz-range-thumb { box-sizing:border-box; width:16px; height:16px; }
 .create-preview {
   border-top:1px solid #a38d6233;
   padding-top:12px
@@ -749,20 +810,24 @@ button:disabled {
     width:110px
   }
   .sl-pole {
-    font-size:10px;
-    width:64px;
-    flex-shrink:0
+    font-size:11px;
+    width:auto;
   }
   .slider-row {
-    gap:5px
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:baseline;
+    gap:0 4px;
+    margin-bottom:6px;
   }
-  .slider-row input[type=range] {
-    min-width:35px
-  }
+  .slider-row .low.sl-pole { text-align:left; }
+  .slider-row .high.sl-pole { text-align:right; grid-column:3; grid-row:1; }
+  .axis-track { grid-column:1 / -1; grid-row:2; }
   .sl-val {
-    width:35px;
-    flex-shrink:0;
-    font-size:10px
+    grid-column:2;
+    grid-row:1;
+    text-align:center;
+    width:auto;
   }
   .preset-btn {
     flex:1;
@@ -1209,6 +1274,7 @@ button:disabled {
   margin:0;
 }
 .party-card {
+  container-type:inline-size;
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
   gap:2px 8px;
@@ -1225,8 +1291,25 @@ button:disabled {
 .party-card[aria-current="true"] { border-color:var(--neon); }
 .party-card.is-targeted { border-color:#e5ac6e; }
 .party-card.is-downed .party-name { color:#f0aaa0; }
-.party-name {
+.party-heading {
   grid-column:1 / -1;
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:2px 6px;
+  min-width:0;
+}
+.party-progress {
+  display:flex;
+  justify-content:space-between;
+  gap:2px 8px;
+  color:#c1d5cc;
+  font-size:.75rem;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.party-progress b { color:var(--gold); }
+.party-name {
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
@@ -1277,7 +1360,17 @@ button:disabled {
 #cmd-confirm { min-width:4rem; }
 #commands .is-picked { outline:2px solid var(--gold); outline-offset:-2px; }
 
+@container (width >= 17rem) {
+  .party-card[data-impact] .party-heading { padding-right:3.25rem; }
+}
+@container (width < 17rem) {
+  .party-heading { flex-direction:column; align-items:stretch; }
+}
+@container (width < 10rem) {
+  .party-progress { flex-direction:column; }
+}
 @media (max-width:46rem) {
+  .party-progress { font-size:.7rem; gap:2px; }
   .party-card {
     grid-template-columns:minmax(0,1fr);
     padding-inline:4px;
@@ -1299,6 +1392,7 @@ button:disabled {
 
 @media (max-width:22rem) {
   .party-card { padding-inline:3px; }
+  .party-progress { font-size:.65rem; }
   .party-card .party-resource {
     gap:2px;
     padding-inline:2px;
@@ -1432,3 +1526,55 @@ button:disabled {
   font-size:.8rem;
 }
 #screen-game.is-battle #scene-round { flex:none; }
+
+/* 敵の手番。動きを抑える設定でも枠と結果は残す。 */
+.enemy.is-acting {
+  border-color:#ffd18a;
+  box-shadow:inset 0 0 24px #ed903333, 0 0 14px #ed90334d;
+}
+.enemy.is-acting .e-art {
+  background:radial-gradient(ellipse, #ffad4b55, transparent 70%);
+}
+.enemy.is-acting .e-art > svg {
+  filter:brightness(1.45);
+  animation:enemy-ready 220ms ease-out both;
+}
+.enemy.is-striking .e-art > svg { animation:enemy-strike 400ms ease-out both; }
+.enemy.is-casting .e-art > svg { animation:none; }
+@keyframes enemy-ready {
+  to { transform:translateY(-4px) scale(.96); }
+}
+@keyframes enemy-strike {
+  from { transform:translateY(-4px) scale(.96); }
+  23% { transform:translateY(6px) scale(1.09); filter:brightness(1.85); }
+  to { transform:none; filter:brightness(1.12); }
+}
+.party-card[data-impact] {
+  position:relative;
+  --impact:#ff9784;
+  border-color:var(--impact);
+  box-shadow:inset 0 0 16px #d743313d;
+}
+.party-card.dodged { --impact:#93ebdc; box-shadow:none; }
+.party-card[data-impact]::after {
+  content:attr(data-impact);
+  position:absolute;
+  top:2px;
+  right:3px;
+  padding:1px 5px;
+  background:#0d161bf5;
+  color:var(--impact);
+  font-size:.9375rem;
+  font-weight:700;
+  line-height:1.15;
+  border-radius:3px;
+}
+
+#screen-game #commands[data-menu="chest"] .cmd-kind {
+  display:block;
+  width:fit-content;
+  max-width:100%;
+  margin:0 auto 3px;
+  white-space:normal;
+}
+#screen-game #commands[data-menu="chest"] .cmd-label { display:block; }
