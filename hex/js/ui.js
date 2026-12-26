@@ -118,6 +118,7 @@ UI.renderPartyDetail = function (g, index) {
       (ch.row === 'front' ? '前衛' : '後衛') + '</p>' +
     '<div class="party-detail-resources">' + UI.resourceStrip('HP', ch.hp, ch.maxhp) +
       UI.resourceStrip('MP', ch.mp, ch.maxmp) + '</div>' +
+    '<p class="modal-note">' + UI.esc(job.desc) + '</p>' +
     '<p class="m-stats">' + UI.statLine(ch) + '</p>' + UI.axisBars(ch.axes) +
     '<div class="m-buffs">' + UI.buffTags(ch) + '</div>' +
     '<dl class="party-skill-list">' + [skills.tSkill, skills.rSkill, skills.dSkill, job.unique].map(skill =>
@@ -230,11 +231,13 @@ UI.showEnemyImpact = function (index, caption, impacts) {
   UI.$('cmd-caption').textContent = caption;
   const enemy = UI.$('enemies').querySelector('[data-enemy="' + index + '"]');
   enemy.classList.add('is-acting', impacts.size ? 'is-striking' : 'is-casting');
-  for (const [member, damage] of impacts) {
-    const card = UI.$('party').querySelector('[data-member="' + member + '"]');
-    card.classList.add(damage === null ? 'dodged' : 'took-hit');
-    card.dataset.impact = damage === null ? '回避' : '−' + damage;
-  }
+  for (const [member, damage] of impacts) UI.showPartyImpact(member, damage);
+};
+
+UI.showPartyImpact = function (member, damage) {
+  const card = UI.$('party').querySelector('[data-member="' + member + '"]');
+  card.classList.add(damage === null ? 'dodged' : 'took-hit');
+  card.dataset.impact = damage === null ? '回避' : '−' + damage;
 };
 
 // 4×2 のアトラスをSVGの表示範囲で切り出す。未知の敵は既存のSVGへフォールバック。
@@ -349,6 +352,7 @@ UI.modal = function (title, bodyHtml) {
   UI.$('modal-title').textContent = title;
   UI.$('modal-body').innerHTML = bodyHtml;
   UI.$('modal').classList.add('on');
+  UI.$('modal').querySelector('.modal-box').scrollTop = 0;
 };
 UI.closeModal = function () { UI.$('modal').classList.remove('on'); };
 

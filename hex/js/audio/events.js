@@ -13,13 +13,12 @@
   } catch { /* 保存不可でもセッション内では使える */ }
 
   let ctx, engine;
-  const dialog = document.getElementById('sound-settings');
   const mute = document.getElementById('sound-mute');
   const buttons = document.querySelectorAll('.sound-open');
   function refresh(save = true) {
     for (const button of buttons) {
       button.classList.toggle('muted', settings.muted);
-      button.title = settings.muted ? '音量設定（ミュート中）' : '音量設定';
+      button.title = settings.muted ? 'ゲーム設定（ミュート中）' : 'ゲーム設定';
       button.setAttribute('aria-label', button.title);
     }
     mute.checked = settings.muted;
@@ -56,11 +55,6 @@
     else unlock();
   });
 
-  const icon = document.getElementById('sound-icon');
-  for (const button of buttons) {
-    button.append(icon.content.cloneNode(true));
-    button.addEventListener('click', () => dialog.showModal());
-  }
   for (const id of ['bgm', 'se']) {
     const slider = document.getElementById('sound-' + id);
     const value = document.getElementById('value-' + id);

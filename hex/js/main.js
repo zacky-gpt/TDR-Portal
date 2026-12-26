@@ -505,6 +505,11 @@ function makeEncounter(includeClass2 = true, includeLateClass2 = includeClass2) 
 function startBattle(enemies) {
   cue('battle');
   g.phase = 'battle';
+  // 同種の敵は倒れた後も、選択肢・予告・履歴で同じ記号を使う。
+  for (const enemy of enemies) {
+    const group = enemies.filter(other => other.id === enemy.id);
+    if (group.length > 1) enemy.name = DATA.ENEMIES[enemy.id].name + ' ' + String.fromCharCode(65 + group.indexOf(enemy));
+  }
   g.battle = { enemies, queue: [], round: 0 };
   UI.log('--- 戦闘開始: ' + enemies.map(e => e.name).join(', ') + ' ---', 'sys');
   for (const enemy of enemies) {
@@ -528,6 +533,11 @@ function startRound() {
   processQueue();
 }
 
+// シミュレーターでは画面設定を読み込まないため、従来の等速を使う。
+function battleDelay(ms) {
+  return ms / (UI.battleSpeed || 1);
+}
+
 function processQueue() {
   const b = g.battle;
   if (!b) return;
@@ -539,9 +549,15 @@ function processQueue() {
     renderAll();
     UI.showEnemyTurn?.(b.enemies.indexOf(unit));
     UI.renderCommands([], unit.name + ' の手番');
-    setTimeout(() => { if (g.battle === b) enemyAct(unit); }, 220);
+    setTimeout(() => { if (g.battle === b) enemyAct(unit); }, battleDelay(320));
   } else {
     unit.stance = null; // 防御姿勢は自分の手番開始で解除
+    if (unit.iaiTarget != null) {
+      const target = b.enemies[unit.iaiTarget];
+      delete unit.iaiTarget;
+      const skill = DATA.JOBS[unit.job].unique;
+      return execAttack(unit, target?.hp > 0 ? target : aliveEnemies()[0], { ...skill, label: '居合' });
+    }
     renderAll(g.party.indexOf(unit));
     renderBattleCommands(unit);
   }
@@ -589,7 +605,7 @@ function renderBattleCommands(ch) {
       id: 'r', skill: r, label: r.name, kind: '補助', kindClass: 'support', title: r.desc,
       onClick: () => {
         ch.buffs.push({ id: 'focus', name: 'Focus', turns: 2 });
-        UI.log(ch.name + ' は精神を統一した。(次ターン DEX×1.5)');
+        UI.log(ch.name + ' は精神を統一した。(DEX×1.5・命中+35)');
         afterPlayerAction(ch);
       },
     });
@@ -605,9 +621,12 @@ function renderBattleCommands(ch) {
   // D防御
   const d = sk.dSkill;
   btns.push({
-    id: 'defend', skill: d, label: d.name, kind: '防御', kindClass: 'defense', title: d.desc,
+    id: 'defend', skill: d, label: d.name, kind: '防御', kindClass: 'defense',
+    title: d.desc + (d.id === 'guard' && (job.passive.cover || job.passive.resolve || job.passive.bash || job.passive.meditate) ? ' ' + job.desc : ''),
     onClick: () => {
       ch.stance = d.id;
+      delete ch.meditated;
+      delete ch.covered;
       if (d.id === 'evasion') ch.buffs.push({ id: 'evasion', name: 'Evasion', turns: 2 });
       UI.log(ch.name + ' は ' + d.name + ' の構えを取った。');
       afterPlayerAction(ch);
@@ -619,7 +638,7 @@ function renderBattleCommands(ch) {
       (uq.type === 'attack' && uq.target !== 'all' && cdLeft === 0
         ? hitPct(ch, { atkType: uq.atkType, sure: uq.sure }) : ''),
     cls: 'unique', kind: uniqueKind(uq), kindClass: uniqueKindClass(uq),
-    disabled: cdLeft > 0, title: uq.desc,
+    disabled: cdLeft > 0, title: uq.desc + '（CD ' + uq.cd + '）',
     onClick: () => execUnique(ch, uq),
   });
   btns.push({
@@ -633,7 +652,11 @@ function renderBattleCommands(ch) {
     title: isBoss ? 'ボスからは逃げられない' : 'AGIが高いほど成功しやすい。',
     onClick: () => tryRun(ch),
   });
-  UI.renderCommands(btns, '▶ ' + ch.name + ' の手番', true, { menu: 'battle', actor: ch });
+  const effects = Object.values(ch.ready || {});
+  if (Logic.hasBuff(ch, 'dance')) effects.push('鼓舞');
+  if (Logic.hasBuff(ch, 'focus')) effects.push('集中');
+  const caption = '▶ ' + ch.name + ' の手番' + (effects.length ? ' · ' + effects.join(' / ') : '');
+  UI.renderCommands(btns, caption, true, { menu: 'battle', actor: ch });
 }
 
 function attackKind(atkType) {
@@ -684,6 +707,68 @@ function selectAlly(ch, cb, includeDead) {
   UI.renderCommands(btns, '対象を選択', false, { menu: 'ally' });
 }
 
+// 次の攻撃まで保持する効果。重複せず、戦闘終了・戦闘不能時に解除する。
+function prepareStrike(ch, id, label) {
+  ch.ready ??= {};
+  if (!ch.ready[id]) UI.log(ch.name + '：' + label, 'good');
+  ch.ready[id] = label;
+}
+
+function restoreSkillHP(ch, amount) {
+  const gain = Math.min(amount, ch.maxhp - ch.hp);
+  ch.hp += gain;
+  if (gain > 0 && DATA.JOBS[ch.job].passive.blessing) prepareStrike(ch, 'blessing', '次の物理技を強化');
+  return gain;
+}
+
+function restoreMP(ch, amount) {
+  const gain = Math.min(ch.maxmp - ch.mp, amount);
+  if (gain > 0) {
+    ch.mp += gain;
+    UI.log(ch.name + ' MP+' + gain, 'good');
+  }
+}
+
+// 敵の通常・物理行動の対象を決める。連牙は一連の攻撃を引き受ける。
+function coverTarget(target) {
+  if (!target || target.hp <= 0) return target;
+  const lancer = g.alive().find(c => c.stance === 'intercept');
+  const guard = lancer || g.alive().find(c => c !== target && c.stance === 'guard'
+    && DATA.JOBS[c.job].passive.cover && !c.covered);
+  if (!guard || guard === target) return target;
+  guard.covered = true;
+  UI.log(guard.name + ' が ' + target.name + ' をかばった！', 'good');
+  return guard;
+}
+
+function onEnemyStrike(target, opts, result) {
+  const passive = DATA.JOBS[target.job].passive;
+  if (result.evaded) {
+    if (target.stance === 'evasion') prepareStrike(target, 'precision', '次の攻撃の会心+20');
+    if (passive.riposte) prepareStrike(target, 'riposte', '次の攻撃魔法を強化');
+    if (passive.rhythm && target.rhythmRound !== g.battle.round) {
+      target.rhythmRound = g.battle.round;
+      for (const ch of g.alive()) restoreMP(ch, passive.rhythm);
+    }
+  } else if (result.hit) {
+    if (passive.absorb) restoreMP(target, Math.min(6, Math.floor(Math.min(result.dmg, target.hp) * passive.absorb)));
+    if (target.stance === 'parry' && opts.atkType !== 'mag') prepareStrike(target, 'parry', '次の攻撃の命中+25');
+    if (target.stance === 'guard') {
+      if (passive.resolve) prepareStrike(target, 'resolve', '次の攻撃は必中');
+      if (passive.meditate && !target.meditated) {
+        target.meditated = true;
+        restoreMP(target, passive.meditate);
+      }
+    }
+  }
+  if (target.stance === 'intercept' && opts.atkType !== 'mag') {
+    target.stance = null;
+    // 敵の一撃を回避した場合も迎撃は成立する。
+    if (result.evaded) result.counter = Math.floor(target.stats.VIT * passive.bash);
+    result.counterLabel = '迎撃';
+  }
+}
+
 function resolveCombatAttack(attacker, defender, opts) {
   const result = Logic.resolveAttack(attacker, defender, opts);
   const magic = opts.atkType === 'mag';
@@ -694,8 +779,27 @@ function resolveCombatAttack(attacker, defender, opts) {
   return result;
 }
 
+// 回避と攻撃元を必ず続けて表示する。反撃は元の攻撃と逆向きの別の結果。
+function logStrike(attacker, target, label, result) {
+  UI.log(attacker.name + ' の' + label + ' → ' + target.name, attacker.isEnemy ? 'bad' : '');
+  if (result.evaded) UI.log(target.name + ' は攻撃を回避した！', target.isEnemy ? '' : 'good');
+  for (const line of result.log) UI.log(line);
+}
+
+function applyCounter(attacker, target, result) {
+  if (result.counter) applyDamage(attacker, result.counter, target.name + ' の' + (result.counterLabel || '反撃'));
+}
+
 function resolvePlayerAttack(ch, target, opts) {
   const res = resolveCombatAttack(ch, target, opts);
+  if (ch.ready) {
+    delete ch.ready.resolve;
+    delete ch.ready.precision;
+    delete ch.ready.parry;
+    delete ch.ready.rage;
+    if (opts.atkType === 'phys') delete ch.ready.blessing;
+    if (opts.atkType === 'mag' && !opts.moreHits) delete ch.ready.riposte;
+  }
   if (opts.atkType === 'mag' && res.dmg > 0) {
     const ward = aliveEnemies().find(enemy => enemy.ward);
     if (ward) {
@@ -711,20 +815,16 @@ function resolvePlayerAttack(ch, target, opts) {
       res.log.push(guard.name + ' が ' + target.name + ' をかばった！');
     }
   }
+  logStrike(ch, target, opts.label || '攻撃', res);
+  if (res.evaded && DATA.JOBS[ch.job].passive.rage) prepareStrike(ch, 'rage', '次の一撃の命中+30');
   return res;
 }
 
 function execAttack(ch, target, opts) {
   const res = resolvePlayerAttack(ch, target, opts);
-  for (const l of res.log) UI.log(l);
-  if (res.evaded) {
-    UI.log(ch.name + ' の' + (opts.label || '攻撃') + 'は避けられた！');
-    if (res.counter) applyDamage(ch, res.counter, target.name + ' のカウンター');
-  } else {
-    applyDamage(target, res.dmg, ch.name + ' の' + (opts.label || '攻撃'));
-    if (res.counter) applyDamage(ch, res.counter, target.name + ' の反撃');
-  }
-  afterPlayerAction(ch);
+  if (res.hit) applyDamage(target, res.dmg);
+  applyCounter(ch, target, res);
+  afterPlayerAction(ch, opts.label || '攻撃', res.counter);
 }
 
 function execAxisAttack(ch, target, skill) {
@@ -738,8 +838,7 @@ function execAxisAttack(ch, target, skill) {
 function execHeal(ch, ally, skill) {
   cue('heal');
   ch.mp -= skill.mp;
-  const amount = Logic.healAmount(ch);
-  ally.hp = Math.min(ally.maxhp, ally.hp + amount);
+  const amount = restoreSkillHP(ally, Logic.healAmount(ch));
   UI.log(ch.name + ' の ' + skill.name + '！ ' + ally.name + ' のHPが ' + amount + ' 回復。', 'good');
   afterPlayerAction(ch);
 }
@@ -748,7 +847,13 @@ function execUnique(ch, uq) {
   if (ch.cd[uq.id] > 0) return;
   if (uq.type === 'buff') {
     ch.cd[uq.id] = uq.cd;
-    if (uq.id === 'guts') {
+    if (uq.id === 'intercept') {
+      ch.stance = 'intercept';
+      UI.log(ch.name + ' は迎撃陣を展開した！', 'good');
+    } else if (uq.id === 'dance') {
+      for (const a of g.alive()) a.buffs.push({ id: 'dance', name: 'Dance', turns: uq.dur });
+      UI.log(ch.name + ' の鼓舞の舞！ 命中+25・回避+10（3ラウンド）', 'good');
+    } else if (uq.id === 'guts') {
       ch.buffs.push({ id: 'guts', name: 'Guts', turns: uq.dur + 1 });
       UI.log(ch.name + ' は食いしばりの構え！ (' + uq.dur + 'T)', 'good');
     } else if (uq.id === 'ironwall') {
@@ -763,39 +868,55 @@ function execUnique(ch, uq) {
     cue('heal');
     ch.cd[uq.id] = uq.cd;
     const jm = (DATA.JOBS[ch.job].passive.heal || 1);
+    UI.log(ch.name + ' の' + uq.name + ' → 生存中の味方全員', 'good');
     for (const a of g.alive()) {
-      const amount = Math.floor(a.maxhp * uq.ratio * jm);
-      a.hp = Math.min(a.maxhp, a.hp + amount);
-      if (uq.mpGain) a.mp = Math.min(a.maxmp, a.mp + uq.mpGain);
+      const hp = restoreSkillHP(a, Math.floor(a.maxhp * uq.ratio * jm));
+      const mp = Math.min(a.maxmp - a.mp, uq.mpGain || 0);
+      a.mp += mp;
+      UI.log(a.name + ' HP+' + hp + (uq.mpGain ? ' MP+' + mp : ''), 'good');
     }
-    UI.log(ch.name + ' の ' + uq.name + '！ パーティ全体が大きく回復した。', 'good');
     afterPlayerAction(ch);
   } else if (uq.target === 'all') {
     ch.cd[uq.id] = uq.cd;
-    for (const e of aliveEnemies()) {
-      const res = resolvePlayerAttack(ch, e, { atkType: uq.atkType, pwr: uq.pwr, sure: true });
-      for (const line of res.log) UI.log(line);
-      applyDamage(e, res.dmg, ch.name + ' の ' + uq.name);
+    let pwr = uq.pwr;
+    if (uq.id === 'release') {
+      const cost = Math.min(ch.mp, 10);
+      ch.mp -= cost;
+      pwr += cost * 0.07;
+      UI.log(ch.name + ' の魔力解放 MP−' + cost);
     }
-    afterPlayerAction(ch);
+    for (const e of aliveEnemies()) {
+      const res = resolvePlayerAttack(ch, e, { atkType: uq.atkType, pwr, sure: true, label: uq.name });
+      applyDamage(e, res.dmg);
+    }
+    afterPlayerAction(ch, uq.name);
   } else {
     selectTarget(ch, t => {
       ch.cd[uq.id] = uq.cd;
+      if (uq.id === 'iai') {
+        ch.iaiTarget = g.battle.enemies.indexOf(t);
+        UI.log(ch.name + ' は ' + t.name + ' に居合の構え。次の手番に抜刀！');
+        return afterPlayerAction(ch);
+      }
       const hits = uq.hits || 1;
+      let counter = 0;
       for (let i = 0; i < hits && t.hp > 0 && ch.hp > 0; i++) {
         const res = resolvePlayerAttack(ch, t, {
-          atkType: uq.atkType, pwr: uq.pwr, base: uq.base, sure: uq.sure, critBonus: uq.critBonus, forceCrit: uq.forceCrit, label: uq.name,
+          atkType: uq.atkType, pwr: uq.pwr, base: uq.base, sure: uq.sure, critBonus: uq.critBonus, forceCrit: uq.forceCrit,
+          label: hits > 1 ? uq.name + '（' + (i + 1) + '/' + hits + '）' : uq.name, moreHits: i + 1 < hits,
         });
-        for (const l of res.log) UI.log(l);
-        if (res.evaded) {
-          UI.log(ch.name + ' の ' + uq.name + ' は避けられた！');
-          if (res.counter) applyDamage(ch, res.counter, t.name + ' のカウンター');
-        } else {
-          applyDamage(t, res.dmg, ch.name + ' の ' + uq.name);
-          if (res.counter) applyDamage(ch, res.counter, t.name + ' の反撃');
+        if (res.hit) {
+          applyDamage(t, res.dmg);
+          if (uq.id === 'crusade') {
+            cue('heal');
+            const gains = g.alive().map(a => a.name + ' HP+' + restoreSkillHP(a, Math.floor(a.maxhp * 0.15)));
+            UI.log('聖戦の回復　' + gains.join(' / '), 'good');
+          }
         }
+        applyCounter(ch, t, res);
+        counter += res.counter || 0;
       }
-      afterPlayerAction(ch);
+      afterPlayerAction(ch, uq.name, counter);
     }, { atkType: uq.atkType, sure: uq.sure });
   }
 }
@@ -813,12 +934,23 @@ function tryRun(ch) {
   }
 }
 
-function afterPlayerAction(ch) {
+function afterPlayerAction(ch, attackLabel, counter = 0) {
   renderAll();
+  const battle = g.battle;
+  if (attackLabel && battle && UI.showPartyImpact) {
+    UI.renderCommands([], ch.name + ' の' + attackLabel + (counter ? ' → 反撃を受けた！' : ''));
+    if (counter) UI.showPartyImpact(g.party.indexOf(ch), counter);
+    setTimeout(() => { if (g.battle === battle) finishPlayerAction(ch); }, battleDelay(counter ? 950 : 350));
+    return;
+  }
+  finishPlayerAction(ch);
+}
+
+function finishPlayerAction(ch) {
   if (checkBattleEnd()) return;
   if (checkWipe()) return;
   // AGI再行動判定
-  if (ch.hp > 0 && Math.random() < Logic.extraActChance(ch)) {
+  if (ch.hp > 0 && !ch.stance && ch.iaiTarget == null && Math.random() < Logic.extraActChance(ch)) {
     UI.log('⚡ ' + ch.name + ' は再行動できる！', 'good');
     renderAll(g.party.indexOf(ch));
     renderBattleCommands(ch);
@@ -864,14 +996,10 @@ function useEnemyTechnique(enemy, attack) {
   }
 
   if (enemy.marked && enemy.marked.due <= g.battle.round) {
-    const target = g.party[enemy.marked.memberIdx];
+    const target = coverTarget(g.party[enemy.marked.memberIdx]);
     enemy.marked = null;
     if (target?.hp > 0) {
-      const strike = attack(target, { atkType: 'phys', pwr: enemy.ai.markedStrike, base: 'DEX2' });
-      for (const line of strike.log) UI.log(line);
-      if (strike.hit) applyDamage(target, strike.dmg, enemy.name + ' の紫針');
-      else UI.log(target.name + ' は紫針を回避！', 'good');
-      if (strike.counter) applyDamage(enemy, strike.counter, target.name + ' の反撃');
+      attack(target, { atkType: 'phys', pwr: enemy.ai.markedStrike, base: 'DEX2', label: '紫針' });
     } else {
       UI.log(enemy.name + ' の狙撃は対象を失った。');
     }
@@ -886,9 +1014,7 @@ function useEnemyTechnique(enemy, attack) {
       const target = enemy.runeTarget;
       enemy.runeTarget = null;
       if (target.hp > 0) {
-        const strike = attack(target, { atkType: 'mag', pwr: enemy.ai.rune, critBonus: 0.15 });
-        for (const line of strike.log) UI.log(line);
-        applyDamage(target, strike.dmg, enemy.name + ' の刻印魔弾');
+        attack(target, { atkType: 'mag', pwr: enemy.ai.rune, critBonus: 0.15, label: '刻印魔弾' });
       } else {
         UI.log(enemy.name + ' の刻印は対象を失った。');
       }
@@ -902,13 +1028,9 @@ function useEnemyTechnique(enemy, attack) {
   }
 
   if (enemy.ai.pounce && g.battle.round % 3 === 1) {
-    const target = pickRandom(g.frontRow());
-    UI.log(enemy.name + ' の熾火の連牙！', 'bad');
+    const target = coverTarget(pickRandom(g.frontRow()));
     for (let hit = 0; hit < 2 && enemy.hp > 0 && target.hp > 0; hit++) {
-      const strike = attack(target, { atkType: 'phys', pwr: enemy.ai.pounce });
-      for (const line of strike.log) UI.log(line);
-      if (strike.hit) applyDamage(target, strike.dmg, enemy.name + ' の連牙');
-      if (strike.counter) applyDamage(enemy, strike.counter, target.name + ' の反撃');
+      attack(target, { atkType: 'phys', pwr: enemy.ai.pounce, label: '熾火の連牙（' + (hit + 1) + '/2）' });
     }
     return '熾火の連牙';
   }
@@ -929,12 +1051,17 @@ function enemyAct(e) {
 
   // 対象ごとに連撃を合算。全段回避はダメージ0と区別して表示する。
   const impacts = new Map();
+  let strikes = 0;
   function attack(target, opts) {
     const result = resolveCombatAttack(e, target, opts);
+    logStrike(e, target, opts.label, result);
+    onEnemyStrike(target, opts, result);
+    if (result.hit) applyDamage(target, result.dmg);
+    applyCounter(e, target, result);
+    strikes += result.counter ? 2 : 1;
     const index = g.party.indexOf(target);
     if (result.hit) impacts.set(index, (impacts.get(index) || 0) + result.dmg);
     else if (!impacts.has(index)) impacts.set(index, null);
-    return result;
   }
   const label = useEnemyTechnique(e, attack) || performEnemyAction(e, attack);
   renderAll();
@@ -943,7 +1070,7 @@ function enemyAct(e) {
   }
   if (!UI.showEnemyImpact) return finish(); // 画面のないシミュレーター
   UI.showEnemyImpact(battle.enemies.indexOf(e), e.name + ' の' + label, impacts);
-  setTimeout(finish, 440);
+  setTimeout(finish, battleDelay(strikes > 1 ? 1050 : 780));
 }
 
 function performEnemyAction(e, attack) {
@@ -955,15 +1082,8 @@ function performEnemyAction(e, attack) {
       tgt = front[Math.floor(Math.random() * front.length)];
     }
     e.charging = null;
-    const res = attack(tgt, { atkType: 'phys', pwr: 2.2 });
-    for (const l of res.log) UI.log(l);
-    if (res.evaded) {
-      UI.log(tgt.name + ' は ' + e.name + ' の渾身の一撃を回避！', 'good');
-      if (res.counter) applyDamage(e, res.counter, tgt.name + ' のカウンター');
-    } else {
-      applyDamage(tgt, res.dmg, e.name + ' の渾身の一撃');
-      if (res.counter) applyDamage(e, res.counter, tgt.name + ' の反撃');
-    }
+    tgt = coverTarget(tgt);
+    attack(tgt, { atkType: 'phys', pwr: 2.2, label: '渾身の一撃' });
     return '渾身の一撃';
   }
 
@@ -979,11 +1099,7 @@ function performEnemyAction(e, attack) {
   if (ai.magic && Math.random() < ai.magic) {
     const targets = ai.aoe ? g.alive() : [pickRandom(g.alive())];
     const label = ai.aoe ? '滅びの波動' : '魔法弾';
-    UI.log(e.name + ' の' + label + '！', 'bad');
-    for (const tgt of targets) {
-      const res = attack(tgt, { atkType: 'mag', pwr: ai.magicPwr || 1.2 });
-      applyDamage(tgt, res.dmg, label);
-    }
+    for (const tgt of targets) attack(tgt, { atkType: 'mag', pwr: ai.magicPwr || 1.2, label });
     return label;
   }
 
@@ -996,32 +1112,25 @@ function performEnemyAction(e, attack) {
   }
 
   // ---- 物理系: 前衛優先 ----
-  const target = pickRandom(g.frontRow());
+  const target = coverTarget(pickRandom(g.frontRow()));
   const opts = (ai.strong && Math.random() < ai.strong)
     ? { atkType: 'phys', pwr: 1.6, label: '強撃' }
     : { atkType: 'normal', pwr: 1.0, label: '攻撃' };
-  const res = attack(target, opts);
-  for (const l of res.log) UI.log(l);
-  if (res.evaded) {
-    UI.log(target.name + ' は ' + e.name + ' の' + opts.label + 'を回避！');
-    if (res.counter) applyDamage(e, res.counter, target.name + ' のカウンター');
-  } else {
-    applyDamage(target, res.dmg, e.name + ' の' + opts.label);
-    if (res.counter) applyDamage(e, res.counter, target.name + ' の反撃');
-  }
+  attack(target, opts);
   return opts.label;
 }
 
 // ---- ダメージ適用 (Guts判定込み) ----
 function applyDamage(unit, dmg, sourceLabel) {
   unit.hp -= dmg;
-  UI.log(sourceLabel + ' → ' + unit.name + ' に ' + dmg + ' ダメージ', unit.isEnemy ? '' : 'bad');
+  UI.log((sourceLabel ? sourceLabel + ' → ' : '') + unit.name + ' に ' + dmg + ' ダメージ', unit.isEnemy ? '' : 'bad');
   if (unit.hp <= 0) {
     if (!unit.isEnemy && Logic.hasBuff(unit, 'guts')) {
       unit.hp = 1;
       UI.log(unit.name + ' は食いしばった！ (HP1)', 'good');
     } else {
       unit.hp = 0;
+      if (!unit.isEnemy) clearCombatEffects(unit);
       UI.log(unit.name + ' は倒れた！', unit.isEnemy ? 'good' : 'bad');
     }
   }
@@ -1029,8 +1138,9 @@ function applyDamage(unit, dmg, sourceLabel) {
 
 function checkBattleEnd() {
   if (!g.battle) return true;
-  if (aliveEnemies().length === 0) { victory(); return true; }
-  return false;
+  if (aliveEnemies().length) return false;
+  if (!checkWipe()) victory();
+  return true;
 }
 
 function checkWipe() {
@@ -1044,6 +1154,12 @@ function victory() {
   const wasBossFloor = b.enemies.some(e => e.boss);
   UI.log('--- 勝利！ Exp+' + exp + ' ---', 'good');
   g.gainExp(exp, m => UI.log(m, 'good'));
+  // 経験値とレベル回復は従来どおり生存者のみ。復帰はボス撃破・保存より先。
+  for (const ch of g.party) {
+    if (ch.hp > 0) continue;
+    ch.hp = 1;
+    UI.log(ch.name + ' は戦闘終了後にHP1で復帰した。', 'good');
+  }
   // ドロップ
   if (Math.random() < 0.10) {
     recoverLifeFromClock('拾った');
@@ -1063,11 +1179,21 @@ function victory() {
   endBattle(true);
 }
 
+function clearCombatEffects(ch) {
+  ch.stance = null;
+  delete ch.ready;
+  delete ch.iaiTarget;
+  delete ch.covered;
+  delete ch.rhythmRound;
+  delete ch.meditated;
+  ch.buffs = ch.buffs.filter(b => b.id !== 'dance');
+}
+
 function endBattle(won) {
   cue(won ? 'victory' : 'explore');
   g.battle = null;
   g.phase = 'explore';
-  for (const ch of g.party) ch.stance = null;
+  for (const ch of g.party) clearCombatEffects(ch);
   g.save();
   afterEventSettled();
 }
@@ -1169,16 +1295,18 @@ function useItem(id, battleActor) {
       g.items.potion--;
       cue('heal');
       const revive = a.hp <= 0;
-      a.hp = Math.min(a.maxhp, Math.max(0, a.hp) + 50);
-      UI.log(a.name + ' に Potion を使った。HP+' + 50 + (revive ? ' (蘇生！)' : ''), 'good');
+      const before = Math.max(0, a.hp);
+      a.hp = Math.min(a.maxhp, before + 50);
+      UI.log(a.name + ' に Potion を使った。HP+' + (a.hp - before) + (revive ? ' (蘇生！)' : ''), 'good');
       done();
     }, true);
   } else if (id === 'ether') {
     selectAlly(battleActor, (a) => {
       g.items.ether--;
       cue('heal');
-      a.mp = Math.min(a.maxmp, a.mp + 20);
-      UI.log(a.name + ' に Ether を使った。MP+20', 'good');
+      const before = a.mp;
+      a.mp = Math.min(a.maxmp, before + 20);
+      UI.log(a.name + ' に Ether を使った。MP+' + (a.mp - before), 'good');
       done();
     });
   } else if (id === 'bomb') {
@@ -1199,7 +1327,9 @@ function openJobModal(idx) {
   const ch = g.party[idx];
   let html = '<p class="modal-note">' + UI.esc(ch.name) + ' Lv' + ch.level + ' — T:' +
     ch.axes.T + ' D:' + ch.axes.D + ' R:' + ch.axes.R + '</p>';
-  for (const job of Object.values(DATA.JOBS)) {
+  // 職が増えても現在職・転職可能な職が一覧の先頭に来るようにする。
+  const rank = job => job.id === ch.job ? 0 : Logic.meetsReq(ch, job.req) ? 1 : 2;
+  for (const job of Object.values(DATA.JOBS).sort((a, b) => rank(a) - rank(b))) {
     const current = ch.job === job.id;
     const eligible = Logic.meetsReq(ch, job.req);
     const gaps = Logic.jobGaps(ch, job.req);

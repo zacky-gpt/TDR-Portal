@@ -82,7 +82,7 @@ class GameState {
     const newly = Logic.checkJobUnlock(ch, this.unlockedJobs);
     for (const id of newly) {
       this.unlockedJobs.push(id);
-      if (logFn) logFn('魂の新たな可能性... [' + DATA.JOBS[id].name + '] に目覚めた！');
+      if (logFn) logFn(ch.name + ' は [' + DATA.JOBS[id].name + '] に転職できるようになった！');
     }
   }
 

@@ -394,6 +394,9 @@ button:focus-visible, input:focus-visible, select:focus-visible,
   }
   #screen-game.is-battle #log:not(.expanded) .log-line { display: none; }
   #screen-game.is-battle #log:not(.expanded) .log-line:nth-last-child(-n + 3) { display: block; }
+  /* 手番の演出中はコマンドが空くので、連撃・反撃もまとめて読めるようにする。 */
+  #screen-game.is-battle:has(#commands:empty) #log:not(.expanded) { max-height:180px; }
+  #screen-game.is-battle:has(#commands:empty) #log:not(.expanded) .log-line:nth-last-child(-n + 8) { display:block; }
   #screen-game.is-battle #log.expanded { max-height: 40dvh; overflow-y: auto; }
   #screen-game.is-battle #log-toggle {
     display: block;

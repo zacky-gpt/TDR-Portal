@@ -63,7 +63,7 @@ Logic.attackBase = function (stats, atkType, baseOverride) {
 // ダメージ解決の中核
 // attacker/defender: { stats, axes, job, row, buffs }  (敵はrow/job省略可)
 // opts: { atkType, pwr, sure, accCap, base, critBonus, forceCrit, rng }
-// 戻り値: { hit, evaded, crit, dmg, counter, log[] }
+// 戻り値: { hit, evaded, crit, dmg, counter, counterLabel?, log[] }
 // ============================================================
 Logic.resolveAttack = function (attacker, defender, opts) {
   const rng = opts.rng || Math.random;
@@ -77,20 +77,15 @@ Logic.resolveAttack = function (attacker, defender, opts) {
   const result = { hit: false, evaded: false, crit: false, dmg: 0, counter: 0, log };
 
   // ---- 命中判定 (魔法は必中 / 物理・複合・通常攻撃は回避可) ----
-  const evadable = atkType !== 'mag' && !opts.sure;
-  if (evadable) {
-    let defAGI = dStats.AGI;
-    if (Logic.hasBuff(defender, 'evasion')) defAGI = Math.floor(defAGI * 1.5);
-    let evaC = Logic.evadeChance(defAGI, aStats.AGI);
-    if (opts.accCap) evaC = Math.max(evaC, 1 - opts.accCap); // HeavySlash: 命中80%上限
+  if (atkType !== 'mag' && !opts.sure) {
+    const defAGI = Logic.defenseAGI(defender);
+    const evaC = 1 - Logic.hitChance(attacker, defender, opts);
     if (rng() < evaC) {
       result.evaded = true;
       // カウンター判定 (2段目)
       if (rng() < Logic.counterChance(defAGI, aStats.AGI)) {
         result.counter = Math.floor(defAGI * 0.5);
-        log.push('ソニックカウンター！');
-      } else {
-        log.push('回避された！');
+        result.counterLabel = 'ソニックカウンター';
       }
       return result;
     }
@@ -98,7 +93,8 @@ Logic.resolveAttack = function (attacker, defender, opts) {
   result.hit = true;
 
   // ---- クリティカル判定 ----
-  const critC = Logic.critChance(aStats.DEX, dStats.DEX, (aJob.passive.crit || 0) + (opts.critBonus || 0));
+  const critC = Logic.critChance(aStats.DEX, dStats.DEX,
+    (aJob.passive.crit || 0) + (opts.critBonus || 0) + (attacker.ready?.precision ? 0.2 : 0));
   let pen = 0;
   if (opts.forceCrit || rng() < critC) {
     result.crit = true;
@@ -113,6 +109,10 @@ Logic.resolveAttack = function (attacker, defender, opts) {
   if (atkType === 'mag' && aJob.passive.magDmg) jobMul = aJob.passive.magDmg;
   if (atkType === 'hyb') jobMul = Math.max(aJob.passive.physDmg || 1, aJob.passive.magDmg || 1);
   let atkPower = basePow * (opts.pwr || 1.0) * jobMul;
+
+  if (result.crit && aJob.passive.critPower) atkPower *= aJob.passive.critPower;
+  if (atkType === 'mag' && attacker.ready?.riposte) atkPower *= aJob.passive.riposte;
+  if (atkType === 'phys' && attacker.ready?.blessing) atkPower *= aJob.passive.blessing;
 
   // 後衛の物理与ダメ減衰 (魔法は無補正)
   if (attacker.row === 'back' && atkType !== 'mag') atkPower *= DATA.CONST.BACKROW_PHYS;
@@ -150,18 +150,18 @@ Logic.resolveAttack = function (attacker, defender, opts) {
   if (stance === 'parry' && atkType !== 'mag') {
     const cutRate = 0.5 + rng() * 0.5; // 50〜100%
     dmg *= (1 - cutRate);
-    log.push('パリィ！ (' + Math.round(cutRate * 100) + '%カット)');
+    log.push(defender.name + ' のパリィ！ (' + Math.round(cutRate * 100) + '%カット)');
     if (cutRate >= 0.9) {
       result.counter = Math.max(dStats.AGI, dStats.VIT);
-      log.push('ジャストパリィ！反撃！');
+      result.counterLabel = 'ジャストパリィ';
     }
-  } else if (stance === 'guard') {
+  } else if (stance === 'guard' || (stance === 'intercept' && atkType !== 'mag')) {
     const cutRate = 0.75 + rng() * 0.25; // 75〜100%
     dmg *= (1 - cutRate);
-    log.push('ガード！ (' + Math.round(cutRate * 100) + '%カット)');
-    if (cutRate >= 0.9) {
-      result.counter = Math.floor(dStats.VIT * 1.5);
-      log.push('シールドバッシュ！');
+    log.push(defender.name + ' のガード！ (' + Math.round(cutRate * 100) + '%カット)');
+    if (atkType !== 'mag' && (cutRate >= 0.9 || stance === 'intercept')) {
+      result.counter = Math.floor(dStats.VIT * (dJob.passive.bash || 1.5));
+      result.counterLabel = 'シールドバッシュ';
     }
   }
 
@@ -193,16 +193,17 @@ Logic.extraActChance = function (unit) {
   return Math.max(0, (unit.stats.AGI - 50) * 0.005 + (job.passive.extraAct || 0));
 };
 
-// ---------- 命中率の事前計算 (UI表示用) ----------
+// 表示と実際の攻撃で同じ命中判定を使う。必中はHeavySlashの上限にも優先。
+Logic.defenseAGI = unit => Logic.hasBuff(unit, 'evasion') ? Math.floor(unit.stats.AGI * 1.5) : unit.stats.AGI;
 Logic.hitChance = function (attacker, defender, opts) {
-  if (opts.atkType === 'mag' || opts.sure) return 1.0; // 必中
-  const aStats = Logic.applyBuffStats(attacker);
-  const dStats = Logic.applyBuffStats(defender);
-  let defAGI = dStats.AGI;
-  if (Logic.hasBuff(defender, 'evasion')) defAGI = Math.floor(defAGI * 1.5);
-  let evaC = Logic.evadeChance(defAGI, aStats.AGI);
-  if (opts.accCap) evaC = Math.max(evaC, 1 - opts.accCap);
-  return Math.max(0.05, 1 - evaC);
+  if (opts.atkType === 'mag' || opts.sure || attacker.ready?.resolve) return 1;
+  let chance = 1 - Logic.evadeChance(Logic.defenseAGI(defender), attacker.stats.AGI);
+  if (Logic.hasBuff(defender, 'dance')) chance -= 0.10;
+  if (Logic.hasBuff(attacker, 'dance')) chance += 0.25;
+  if (Logic.hasBuff(attacker, 'focus')) chance += 0.35;
+  if (attacker.ready?.parry) chance += 0.25;
+  if (attacker.ready?.rage) chance += DATA.JOBS[attacker.job].passive.rage;
+  return Math.max(0.25, Math.min(opts.accCap || 1, chance));
 };
 
 // ---------- 軸スキル取得 ----------

@@ -12,13 +12,16 @@
 </head>
 <body>
 <template id="sound-icon">
-  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path class="waves" d="M16 8q3 4 0 8m3-11q5 7 0 14"/><path class="cross" d="m16 9 6 6m0-6-6 6"/></svg>
+  <svg aria-hidden="true" viewBox="0 0 24 24">
+    <path d="m9.5 4 .6-2h3.8l.6 2 1.6.7 1.9-1 2.5 2.6-1 1.9.7 1.6 2 .5v3.6l-2 .6-.7 1.6 1 1.9-2.6 2.5-1.9-1-1.6.7-.5 2h-3.8l-.6-2-1.6-.7-1.9 1L3.5 18l1-1.9-.7-1.6-2-.6v-3.6l2-.5.7-1.6-1-1.9L6 3.7l1.9 1Z"/>
+    <circle cx="12" cy="12" r="3.5"/>
+  </svg>
 </template>
 
 <!-- ==== タイトル ==== -->
 <div id="screen-title" class="screen active">
   <div class="title-topline"><a class="portal-link" href="../" aria-label="ポータルに戻る">← <img src="../art/mark.svg" alt="">TDR PORTAL</a> <span class="edition">TDR : HEX</span>
-    <button type="button" class="sound-open" aria-haspopup="dialog" aria-label="音量設定"></button>
+    <button type="button" class="sound-open" aria-haspopup="dialog" aria-label="ゲーム設定"></button>
   </div>
   <div class="title-content">
     <div class="eyebrow">THE LABYRINTH AWAITS</div>
@@ -36,7 +39,7 @@
 <!-- ==== パーティ作成 ==== -->
 <div id="screen-create" class="screen">
   <a class="portal-link" href="../" aria-label="ポータルに戻る">← <img src="../art/mark.svg" alt="">TDR PORTAL</a>
-  <button type="button" class="sound-open" aria-haspopup="dialog" aria-label="音量設定"></button>
+  <button type="button" class="sound-open" aria-haspopup="dialog" aria-label="ゲーム設定"></button>
   <div class="eyebrow">01 / SOUL FORMATION</div>
   <h2>パーティ編成</h2>
   <p class="create-note">
@@ -59,7 +62,7 @@
       </div>
       <span class="h-item">探索 <b id="hd-explore">0</b>回</span>
       <span class="h-item">階段 <b id="hd-stairs">未発見</b></span>
-      <button type="button" class="sound-open" aria-haspopup="dialog" aria-label="音量設定"></button>
+      <button type="button" class="sound-open" aria-haspopup="dialog" aria-label="ゲーム設定"></button>
     </div>
   </div>
   <div id="game-view" role="region" aria-label="迷宮とパーティの状況" tabindex="0">
@@ -69,13 +72,13 @@
       <div id="enemies"></div>
       <div class="scene-bottom"><span id="scene-status">◇ 探索中</span><span id="scene-round"></span></div>
     </section>
+    <div id="party" role="group" aria-label="パーティのHPとMP"></div>
     <section aria-labelledby="log-label">
       <div class="section-label"><span id="log-label">冒険の記録</span><span>CHRONICLE</span></div>
       <button id="log-toggle" type="button" aria-controls="log" aria-expanded="false">ログをすべて見る</button>
       <div id="log"></div>
     </section>
   </div>
-  <div id="party" role="group" aria-label="パーティのHPとMP"></div>
   <section id="command-panel" aria-label="コマンド">
     <div id="cmd-caption"></div>
     <div id="commands"></div>
@@ -95,7 +98,7 @@
   <div class="eyebrow">THE END OF YOUR DESCENT</div>
   <div id="end-title">GAME OVER</div>
   <div id="end-msg"></div>
-  <button type="button" class="sound-open" aria-haspopup="dialog" aria-label="音量設定"></button>
+  <button type="button" class="sound-open" aria-haspopup="dialog" aria-label="ゲーム設定"></button>
   <button id="btn-restart" class="title-btn">タイトルへ戻る</button>
 </div>
 
@@ -119,16 +122,37 @@
 </dialog>
 
 <dialog id="sound-settings" class="modal-box" aria-labelledby="sound-title">
-  <h3 id="sound-title">音量設定</h3>
-  <p id="sound-error" hidden>このブラウザでは音声を再生できません。</p>
-  <label for="sound-bgm">BGM <output id="value-bgm" for="sound-bgm"></output></label>
-  <input type="range" id="sound-bgm" min="0" max="100">
-  <label for="sound-se">効果音 <output id="value-se" for="sound-se"></output></label>
-  <input type="range" id="sound-se" min="0" max="100">
-  <form method="dialog">
-    <label><input id="sound-mute" type="checkbox"> ミュート</label>
-    <button class="cmd" autofocus>閉じる</button>
-  </form>
+  <h3 id="sound-title" tabindex="-1" autofocus>ゲーム設定</h3>
+  <div class="display-controls">
+    <fieldset class="settings-options">
+      <legend>アニメーション</legend>
+      <label><input type="radio" name="motion" value="auto" checked><span>自動</span></label>
+      <label><input type="radio" name="motion" value="on"><span>常にオン</span></label>
+      <label><input type="radio" name="motion" value="off"><span>オフ</span></label>
+    </fieldset>
+    <div class="motion-info">
+      <span id="motion-status" role="status"></span>
+      <button type="button" id="motion-preview">被弾を試す</button>
+    </div>
+    <fieldset class="settings-options">
+      <legend>戦闘速度</legend>
+      <label><input type="radio" name="speed" value="0.5"><span>×0.5</span></label>
+      <label><input type="radio" name="speed" value="1" checked><span>×1</span></label>
+      <label><input type="radio" name="speed" value="1.5"><span>×1.5</span></label>
+      <label><input type="radio" name="speed" value="2"><span>×2</span></label>
+    </fieldset>
+  </div>
+  <div class="volume-controls">
+    <p id="sound-error" hidden>このブラウザでは音声を再生できません。</p>
+    <label for="sound-bgm">BGM <output id="value-bgm" for="sound-bgm"></output></label>
+    <input type="range" id="sound-bgm" min="0" max="100">
+    <label for="sound-se">効果音 <output id="value-se" for="sound-se"></output></label>
+    <input type="range" id="sound-se" min="0" max="100">
+    <form method="dialog">
+      <label><input id="sound-mute" type="checkbox"> ミュート</label>
+      <button class="cmd">閉じる</button>
+    </form>
+  </div>
 </dialog>
 
 <script src="js/audio/engine.js"></script>
@@ -140,6 +164,7 @@
 <script src="js/logic.js"></script>
 <script src="js/state.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/settings.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
