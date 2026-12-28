@@ -4,7 +4,7 @@
 
 | 作品 | 遊び方 | 保存 |
 | --- | --- | --- |
-| [TDR-Hex　深淵の迷宮](https://zacky-gpt.github.io/TDR-Portal/hex/) | 3人のパーティーで地下10階へ。クリック・タップで操作 | 同じブラウザに自動保存 |
+| [TDR-Hex　深淵の迷宮](https://zacky-gpt.github.io/TDR-Portal/hex/) | 3人のパーティーで地下10階へ。クリック・タップで操作 | 同じブラウザに通常・ハード別で自動保存 |
 | [TDR-Origin　潮鐘の街](https://zacky-gpt.github.io/TDR-Portal/origin/) | 干潮区を遊べる試作版。PCのキーボードとマウスで操作 | ページを離れると初期化 |
 
 ## プレイ前に

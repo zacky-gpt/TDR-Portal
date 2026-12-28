@@ -5,6 +5,7 @@
 
 class GameState {
   constructor() {
+    this.hard = false; // タイトルで選択。新規開始時のresetでも保持する。
     this.reset();
   }
 
@@ -101,6 +102,11 @@ class GameState {
   }
 
   // ---- セーブ / ロード (localStorage) ----
+  // 保存形式は共通。従来の通常版とハード試遊版の保存先を引き継ぐ。
+  static saveKey(hard) {
+    return DATA.CONST.SAVE_KEY + (hard ? '_hard' : '');
+  }
+
   save() {
     try {
       const data = {
@@ -110,13 +116,13 @@ class GameState {
         unlockedJobs: this.unlockedJobs, items: this.items,
         bossDefeated: this.bossDefeated, pendingGrowth: this.pendingGrowth,
       };
-      localStorage.setItem(DATA.CONST.SAVE_KEY, JSON.stringify(data));
+      localStorage.setItem(GameState.saveKey(this.hard), JSON.stringify(data));
     } catch (e) { /* file:// 等で失敗しても続行 */ }
   }
 
   load() {
     try {
-      const raw = localStorage.getItem(DATA.CONST.SAVE_KEY);
+      const raw = localStorage.getItem(GameState.saveKey(this.hard));
       if (!raw) return false;
       const d = JSON.parse(raw);
       Object.assign(this, d);
@@ -129,12 +135,12 @@ class GameState {
     } catch (e) { return false; }
   }
 
-  static hasSave() {
-    try { return !!localStorage.getItem(DATA.CONST.SAVE_KEY); }
+  static hasSave(hard = false) {
+    try { return !!localStorage.getItem(GameState.saveKey(hard)); }
     catch (e) { return false; }
   }
 
-  static clearSave() {
-    try { localStorage.removeItem(DATA.CONST.SAVE_KEY); } catch (e) { }
+  static clearSave(hard) {
+    try { localStorage.removeItem(GameState.saveKey(hard)); } catch (e) { }
   }
 }

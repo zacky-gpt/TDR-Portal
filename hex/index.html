@@ -29,6 +29,13 @@
     <div class="title-sub">深 淵 の 迷 宮</div>
     <div class="title-rule" aria-hidden="true"><span>◇</span></div>
     <p class="title-story">魂に座標を。運命に選択を。<br>三つの魂とともに、光の届かない深淵へ。</p>
+    <div class="difficulty" role="radiogroup" aria-label="難易度" aria-describedby="difficulty-note">
+      <label><input type="radio" name="difficulty" value="normal" checked autocomplete="off">
+        <span>通常<small hidden>記録あり</small></span></label>
+      <label><input type="radio" name="difficulty" value="hard" autocomplete="off">
+        <span>ハード<small hidden>記録あり</small></span></label>
+    </div>
+    <p id="difficulty-note">難易度ごとに冒険を保存します。</p>
     <button id="btn-newgame" class="title-btn">新しく冒険を始める <span aria-hidden="true">↗</span></button>
     <button id="btn-continue" class="title-btn">冒険を再開する <span aria-hidden="true">→</span></button>
     <div class="title-caption">TURN-BASED DUNGEON RPG</div>
@@ -41,7 +48,7 @@
   <a class="portal-link" href="../" aria-label="ポータルに戻る">← <img src="../art/mark.svg" alt="">TDR PORTAL</a>
   <button type="button" class="sound-open" aria-haspopup="dialog" aria-label="ゲーム設定"></button>
   <div class="eyebrow">01 / SOUL FORMATION</div>
-  <h2>パーティ編成</h2>
+  <h2>パーティ編成 <small class="hard-label" hidden>HARD</small></h2>
   <p class="create-note">
     <span id="create-rule">一人につき <b id="create-limit"></b> ポイント。各軸は <b id="create-limits"></b>。中央の50から離れた分だけ使い、戻すとその分が返る。余らせても出発できる。</span><br>
     全員 Novice で出発し、迷宮で転職できる。後衛は物理の与ダメ・被ダメが 0.7倍（魔法・回復は等倍）。

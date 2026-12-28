@@ -12,7 +12,26 @@ function cue(event, details) {
 // ------------------------------------------------------------
 // 起動・画面遷移
 // ------------------------------------------------------------
+function setupDifficulty() {
+  const choices = document.querySelectorAll('input[name="difficulty"]');
+  function select(choice) {
+    g.hard = choice.value === 'hard';
+    UI.$('btn-continue').disabled = !GameState.hasSave(g.hard);
+    UI.$('difficulty-note').textContent = g.hard
+      ? '敵が強くなります。通常とは別に保存します。'
+      : '難易度ごとに冒険を保存します。';
+    UI.$('screen-create').querySelector('.hard-label').hidden = !g.hard;
+    UI.$('screen-game').classList.toggle('hard-mode', g.hard);
+  }
+  for (const choice of choices) {
+    choice.closest('label').querySelector('small').hidden = !GameState.hasSave(choice.value === 'hard');
+    choice.addEventListener('change', () => select(choice));
+    if (choice.checked) select(choice);
+  }
+}
+
 function init() {
+  setupDifficulty();
   UI.$('btn-newgame').addEventListener('click', showCreate);
   UI.$('btn-continue').addEventListener('click', () => {
     if (!g.load()) return;
@@ -21,7 +40,6 @@ function init() {
     UI.log('冒険を再開した。');
     if (!startFloorBoss()) afterEventSettled();
   });
-  UI.$('btn-continue').disabled = !GameState.hasSave();
   UI.$('btn-start').addEventListener('click', startNewGame);
   UI.$('modal-close').addEventListener('click', UI.closeModal);
   UI.$('log-toggle').addEventListener('click', toggleLog);
@@ -238,7 +256,7 @@ function renderSkillHints(i, skills) {
 }
 
 function startNewGame() {
-  if (GameState.hasSave() && !confirm('以前の冒険のセーブを上書きします。新しく始めますか？')) return;
+  if (GameState.hasSave(g.hard) && !confirm((g.hard ? 'ハード' : '通常') + 'の冒険を上書きします。新しく始めますか？')) return;
   const initialAxes = [0, 1, 2].map(readCreateAxes);
   if (initialAxes.some(axes => createCost(axes) > CREATE_LIMIT)) {
     alert('初期配分は一人' + CREATE_LIMIT + 'ポイント以内にしてください。');
@@ -351,7 +369,7 @@ function startFloorBoss() {
   const bossId = DATA.CONST.BOSS_FLOORS[g.floor];
   if (!bossId || g.bossDefeated[g.floor]) return false;
   UI.log('強大な気配……！', 'bad');
-  startBattle([Logic.makeEnemy(bossId, g.floor)]);
+  startBattle([Logic.makeEnemy(bossId, g.floor, 1, g.hard)]);
   return true;
 }
 
@@ -583,7 +601,7 @@ function makeEncounter(includeClass2 = true, includeLateClass2 = includeClass2) 
       if (ids[0] === 'gate_sentinel' && ids[1] === 'magician') ids[1] = 'lantern_mendicant';
     }
   }
-  return ids.map(id => Logic.makeEnemy(id, g.floor, ids.length));
+  return ids.map(id => Logic.makeEnemy(id, g.floor, ids.length, g.hard));
 }
 
 function startBattle(enemies) {
@@ -1486,8 +1504,8 @@ function gameOver(reason) {
   cue('defeat');
   g.phase = 'gameover';
   g.battle = null;
-  GameState.clearSave();
-  UI.$('end-title').textContent = 'GAME OVER';
+  GameState.clearSave(g.hard);
+  UI.$('end-title').textContent = g.hard ? 'GAME OVER · HARD' : 'GAME OVER';
   UI.$('end-msg').textContent = reason + ' — B' + g.floor + 'F / Lv' +
     Math.max(...g.party.map(c => c.level)) + ' の冒険だった。';
   UI.show('screen-end');
@@ -1497,8 +1515,8 @@ function gameClear() {
   cue('clear');
   g.phase = 'clear';
   g.battle = null;
-  GameState.clearSave();
-  UI.$('end-title').textContent = '🏆 DUNGEON CLEAR';
+  GameState.clearSave(g.hard);
+  UI.$('end-title').textContent = '🏆 DUNGEON CLEAR' + (g.hard ? ' · HARD' : '');
   UI.$('end-msg').textContent = 'B10Fの主を討ち取った！ 残り寿命 ' + g.life +
     ' / 到達Lv' + Math.max(...g.party.map(c => c.level)) + '。見事な冒険だった。';
   UI.show('screen-end');

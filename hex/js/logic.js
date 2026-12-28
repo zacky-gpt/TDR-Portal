@@ -264,7 +264,7 @@ Logic.checkJobUnlock = function (ch, unlockedJobs) {
 };
 
 // ---------- 敵生成 ----------
-Logic.makeEnemy = function (enemyId, floor, groupSize = 1) {
+Logic.makeEnemy = function (enemyId, floor, groupSize = 1, hard = false) {
   const def = DATA.ENEMIES[enemyId];
   // B3〜B7では複数出現時だけ従来のレベル緩和を残す。
   const relief = !def.boss && groupSize > 1 && floor >= 3 && floor <= 7;
@@ -279,6 +279,14 @@ Logic.makeEnemy = function (enemyId, floor, groupSize = 1) {
   const mul = def.statMul || (def.boss ? 1.35 : DATA.CONST.ENEMY_MUL);
   for (const k in e.stats) e.stats[k] = Math.floor(e.stats[k] * mul);
   e.maxhp = Math.floor(Logic.calcMaxHP(e, e.stats) * (def.hpMul || 1));
+  if (hard) {
+    const field = floor <= 2 ? 3 : floor <= 4 ? 5 : 8;
+    const statsBonus = enemyId === 'dungeonlord' ? 12 : enemyId === 'overlord' ? 7 : field;
+    const boost = (value, percent) => Math.round(value * (100 + percent) / 100);
+    for (const key in e.stats) e.stats[key] = boost(e.stats[key], statsBonus);
+    // 強化後のVITを二重に加算せず、通常時のHPを基準にする。最深部の主だけ固定。
+    e.maxhp = enemyId === 'dungeonlord' ? 2000 : boost(e.maxhp, enemyId === 'overlord' ? 15 : field);
+  }
   e.hp = e.maxhp;
   e.ai = def.ai || DATA.ENEMY_AI[def.id] || {};
   return e;
