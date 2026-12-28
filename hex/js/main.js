@@ -62,12 +62,23 @@ function showCreate() { UI.show('screen-create'); }
 // 初期配分はプリセット・自由設定ともに50±20。冒険中の軸変動には適用しない。
 const CREATE_MIN = 30;
 const CREATE_MAX = 70;
+const CREATE_CENTER = 50;
+const CREATE_LIMIT = 40;
+const CREATE_KEYS = ['T', 'D', 'R'];
+
+function createCost(axes) {
+  return CREATE_KEYS.reduce((sum, key) => sum + Math.abs(axes[key] - CREATE_CENTER), 0);
+}
+
+// 操作中の軸を除いた残り。入力制限とトラックの表示で共有する。
+function createAllowance(axes, key) {
+  return CREATE_LIMIT - createCost(axes) + Math.abs(axes[key] - CREATE_CENTER);
+}
 
 function buildCreateForm() {
   const box = UI.$('create-rows');
   box.innerHTML = '';
-  box.style.setProperty('--lower', CREATE_MIN + '%');
-  box.style.setProperty('--upper', CREATE_MAX + '%');
+  UI.$('create-limit').textContent = CREATE_LIMIT;
   UI.$('create-limits').textContent = CREATE_MIN + '〜' + CREATE_MAX;
   const defaults = [
     { name: 'Alto', preset: 'fighter', row: 'front' },
@@ -83,20 +94,28 @@ function buildCreateForm() {
         p.desc + '">' + p.name + '</button>';
     }
     let sliders = '';
-    for (const key of ['T', 'D', 'R']) {
+    for (const key of CREATE_KEYS) {
       const info = DATA.AXIS_INFO[key];
-      sliders +=
-        '<div class="slider-row ax-' + key + '">' +
-        '<span class="sl-pole low ' + UI.sc(info.lowKey) + '">' + info.low + '</span>' +
-        '<span class="axis-track">' +
-        '<span class="axis-fence low" aria-hidden="true"></span>' +
-        '<span class="axis-fence high" aria-hidden="true"></span>' +
-        '<input type="range" aria-label="魂' + (i + 1) + ' ' + info.lowKey + 'と' + info.highKey + 'の配分" aria-describedby="create-rule"' +
-        ' min="' + CREATE_MIN + '" max="' + CREATE_MAX + '" id="cr-' + key + '-' + i + '" data-i="' + i + '" class="axis-slider"></span>' +
-        '<span class="sl-pole high ' + UI.sc(info.highKey) + '">' + info.high + '</span>' +
-        '<span class="sl-val"><em>' + key + '</em>' +
-        '<b id="cr-val-' + key + '-' + i + '"></b></span>' +
-        '</div>';
+      const label = '魂' + (i + 1) + ' ' + key;
+      const control = (action, text, description) =>
+        `<button class="axis-button" data-key="${key}" data-action="${action}"
+          aria-label="${label}を${description}">${text}</button>`;
+      sliders += `
+        <div class="slider-row ax-${key}">
+          <span class="sl-pole low ${UI.sc(info.lowKey)}">${info.low}</span>
+          ${control('decrease', '−', '1下げる')}
+          <span class="axis-track">
+            <span class="axis-fence low" aria-hidden="true"></span>
+            <span class="axis-fence high" aria-hidden="true"></span>
+            <input type="range" aria-label="${label} ${info.lowKey}と${info.highKey}の配分"
+              aria-describedby="create-rule cr-cost-${i}" min="${CREATE_MIN}" max="${CREATE_MAX}"
+              id="cr-${key}-${i}" data-i="${i}" data-key="${key}" class="axis-slider">
+          </span>
+          ${control('increase', '＋', '1上げる')}
+          <span class="sl-pole high ${UI.sc(info.highKey)}">${info.high}</span>
+          <span class="sl-val"><em>${key}</em><b id="cr-val-${key}-${i}"></b><small></small></span>
+          ${control('center', '50へ', '中央の50に戻す')}
+        </div>`;
     }
     row.innerHTML =
       '<div class="create-head">' +
@@ -107,23 +126,48 @@ function buildCreateForm() {
       '<option value="back"' + (d.row === 'back' ? ' selected' : '') + '>後衛</option></select>' +
       '<span class="preset-group">' + presetBtns + '</span>' +
       '</div>' +
-      '<div class="slider-box">' + sliders + '</div>' +
-      '<div class="create-preview" id="cr-prev-' + i + '"></div>';
+      `<div class="create-budget">
+        <output id="cr-cost-${i}" aria-label="魂${i + 1}の配分"></output>
+        <span class="cost-track" aria-hidden="true"></span>
+        <button class="reset-axes" aria-label="魂${i + 1}の初期配分に戻す">初期配分に戻す</button>
+      </div>
+      <div class="slider-box">${sliders}</div>
+      <div class="create-preview" id="cr-prev-${i}"></div>
+      <details class="skill-hints">
+        <summary>スキル習得のヒント</summary>
+        <div id="cr-hints-${i}"></div>
+      </details>`;
     box.appendChild(row);
+    row.querySelector('.reset-axes').addEventListener('click', () => applyCreatePreset(i, d.preset));
+    for (const btn of row.querySelectorAll('.preset-btn')) {
+      btn.addEventListener('click', () => applyCreatePreset(i, btn.dataset.p));
+    }
+    for (const slider of row.querySelectorAll('.axis-slider')) {
+      slider.addEventListener('input', () => changeCreateAxis(i, slider.dataset.key, slider.valueAsNumber));
+    }
+    for (const btn of row.querySelectorAll('.axis-button')) {
+      const { key, action } = btn.dataset;
+      btn.addEventListener('click', () => {
+        const step = action === 'increase' ? 1 : -1;
+        changeCreateAxis(i, key, action === 'center' ? CREATE_CENTER : readCreateAxes(i)[key] + step);
+      });
+    }
     applyCreatePreset(i, d.preset);
   });
-  // スライダー/プリセットのイベント
-  for (const el of document.querySelectorAll('.axis-slider')) {
-    el.addEventListener('input', () => updateCreatePreview(Number(el.dataset.i)));
-  }
-  for (const btn of document.querySelectorAll('.preset-btn')) {
-    btn.addEventListener('click', () => applyCreatePreset(Number(btn.dataset.i), btn.dataset.p));
-  }
+}
+
+// 他の2軸の消費量を固定し、操作した軸だけを残りの範囲で止める。
+function changeCreateAxis(i, key, value) {
+  const available = createAllowance(readCreateAxes(i), key);
+  const requested = Math.max(CREATE_MIN, Math.min(CREATE_MAX, value)) - CREATE_CENTER;
+  const delta = Math.max(-available, Math.min(available, requested));
+  UI.$('cr-' + key + '-' + i).value = CREATE_CENTER + delta;
+  updateCreatePreview(i, Math.abs(requested - delta));
 }
 
 function applyCreatePreset(i, id) {
   const preset = DATA.PRESETS.find(p => p.id === id);
-  for (const key of ['T', 'D', 'R']) UI.$('cr-' + key + '-' + i).value = preset.axes[key];
+  for (const key of CREATE_KEYS) UI.$('cr-' + key + '-' + i).value = preset.axes[key];
   updateCreatePreview(i);
 }
 
@@ -136,37 +180,77 @@ function readCreateAxes(i) {
   };
 }
 
-function updateCreatePreview(i) {
+function updateCreatePreview(i, shortage = 0) {
   const axes = readCreateAxes(i);
+  const used = createCost(axes);
+  const cost = UI.$('cr-cost-' + i);
+  const budget = cost.parentElement;
+  budget.classList.toggle('full', used === CREATE_LIMIT);
+  budget.style.setProperty('--spent', (100 * used / CREATE_LIMIT) + '%');
+  const status = shortage ? shortage + '点不足' : used === CREATE_LIMIT ? '上限' : '';
+  cost.innerHTML = `使用 <b>${used} / ${CREATE_LIMIT}</b>　残り <b>${CREATE_LIMIT - used}</b> <strong>${status}</strong>`;
   for (const btn of document.querySelectorAll('.preset-btn[data-i="' + i + '"]')) {
     const preset = DATA.PRESETS.find(p => p.id === btn.dataset.p);
-    const selected = ['T', 'D', 'R'].every(key => axes[key] === preset.axes[key]);
+    const selected = CREATE_KEYS.every(key => axes[key] === preset.axes[key]);
     btn.classList.toggle('selected', selected);
     btn.setAttribute('aria-pressed', String(selected));
   }
-  for (const key of ['T', 'D', 'R']) UI.$('cr-val-' + key + '-' + i).textContent = axes[key];
+  for (const key of CREATE_KEYS) {
+    const value = UI.$('cr-val-' + key + '-' + i);
+    value.textContent = axes[key];
+    value.nextElementSibling.textContent = Math.abs(axes[key] - CREATE_CENTER) + ' pt';
+    const row = value.closest('.slider-row');
+    row.querySelector('[data-action="decrease"]').disabled = axes[key] === CREATE_MIN;
+    row.querySelector('[data-action="increase"]').disabled = axes[key] === CREATE_MAX;
+    const available = createAllowance(axes, key);
+    const blocked = Math.max(0, CREATE_CENTER - CREATE_MIN - available);
+    row.style.setProperty('--blocked', 100 * blocked / (CREATE_MAX - CREATE_MIN) + '%');
+  }
   const ch = { level: 1, axes, race: 'human', job: 'novice' };
   const s = Logic.calcStats(ch);
   const hp = Logic.calcMaxHP(ch, s), mp = Logic.calcMaxMP(ch, s);
   const st = (k) => '<span class="' + UI.sc(k) + '">' + k + ' ' + s[k] + '</span>';
-  const fit = Object.values(DATA.JOBS).filter(j =>
-    j.req && Logic.meetsReq({ level: j.req.level || 1, axes }, j.req))
-    .map(j => j.name + (j.req.level ? ' (Lv' + j.req.level + '～)' : ''));
+  const fit = Object.values(DATA.JOBS)
+    .filter(j => j.priority === 2 && Logic.meetsReq(ch, j.req)).map(j => j.name);
+  const { tSkill, dSkill, rSkill } = Logic.getSkills(ch);
+  const skills = [tSkill, dSkill, rSkill, DATA.JOBS[ch.job].unique];
   UI.$('cr-prev-' + i).innerHTML =
-    '<b>HP</b> ' + hp + ' <b>MP</b> ' + mp + ' / ' +
-    [st('STR'), st('INT'), st('VIT'), st('AGI'), st('DEX'), st('MND')].join(' ') +
-    '<br><span class="prev-jobs">この座標で狙えるジョブ: ' + (fit.length ? fit.join(', ') : 'Novice のみ (中庸)') + '</span>';
+    '<div class="create-stats"><span><b>HP</b> ' + hp + '</span><span><b>MP</b> ' + mp + '</span>' +
+    ['STR', 'INT', 'VIT', 'AGI', 'DEX', 'MND'].map(st).join('') + '</div>' +
+    '<div>習得済み　<b>' + skills.map(skill => skill.name).join(' / ') + '</b></div>' +
+    '<div>転職できる基本職　<span class="prev-jobs">' + (fit.join(' / ') || 'なし') + '</span></div>';
+
+  renderSkillHints(i, skills);
+}
+
+// 初期範囲内の習得条件だけを示し、現在の技を強調する。
+function renderSkillHints(i, skills) {
+  UI.$('cr-hints-' + i).innerHTML = CREATE_KEYS.map(key => {
+    const list = key === 'D' ? DATA.DEFENSE_SKILLS : DATA.AXIS_SKILLS[key];
+    return '<div class="hint-axis"><b>' + key + '</b>' + list.map((skill, n) => {
+      const low = n ? list[n - 1].max + 1 : CREATE_MIN;
+      const high = Math.min(skill.max, CREATE_MAX);
+      const range = low === high ? low : low + '〜' + high;
+      const active = skills.includes(skill) ? ' class="current"' : '';
+      return `<span${active}><span>${range}</span> ${skill.name}</span>`;
+    }).join('') + '</div>';
+  }).join('');
 }
 
 function startNewGame() {
   if (GameState.hasSave() && !confirm('以前の冒険のセーブを上書きします。新しく始めますか？')) return;
+  const initialAxes = [0, 1, 2].map(readCreateAxes);
+  if (initialAxes.some(axes => createCost(axes) > CREATE_LIMIT)) {
+    alert('初期配分は一人' + CREATE_LIMIT + 'ポイント以内にしてください。');
+    return;
+  }
   g.reset();
   for (let i = 0; i < 3; i++) {
     const ch = GameState.makeCharacter(
       UI.$('cr-name-' + i).value.trim() || 'No.' + (i + 1),
       'balance',
       UI.$('cr-row-' + i).value);
-    ch.axes = readCreateAxes(i);       // スライダーの値を採用
+    ch.axes = initialAxes[i];
     GameState.refreshStats(ch, true);
     g.party.push(ch);
   }
