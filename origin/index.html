@@ -44,29 +44,193 @@ canvas{display:block;width:100%;aspect-ratio:16/9;outline:1px solid #60767b}
 .route{flex:1 1 80px;border-top:3px solid #49616a;padding:5px 3px;font-size:12px;color:#9cafae}
 .route.past{color:var(--sea);border-color:var(--sea)}
 .route.next{color:var(--gold);border-color:var(--gold)}
-.axis{display:grid;grid-template-columns:47px 48px 1fr 48px 45px;align-items:center;gap:6px;font-size:13px;margin:9px 0}
-.track{height:8px;background:linear-gradient(90deg,#6d9fc2 38%,#456369 38% 62%,#ac8550 62%);position:relative;border-radius:6px}
-.track i{position:absolute;top:-4px;height:16px;width:4px;background:#fff0c0}
-.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.choices button{padding:7px 2px}
+#forecast table{width:100%;margin:8px 0;text-align:left;font-variant-numeric:tabular-nums}
+#forecast td,#forecast th{border-bottom:1px solid var(--line);padding:4px}
+.chart{background:radial-gradient(ellipse at 50% 25%,#19434b 0,transparent 60%),#0c2029}
+.compass{display:block;width:100%;height:clamp(232px,33vh,336px);margin:auto}
+.compass text{font-size:17px;font-weight:600;text-anchor:middle}
+.coordinates{display:flex;justify-content:space-evenly;gap:6px;color:var(--gold);margin:6px 0;font-size:14px}
+.centered{text-align:center}
+.skill{font-size:14px;line-height:1.7}
+.skill b,summary{color:var(--sea)}
+.perk{font-size:13px;margin:4px 0;color:#c5dbd5}
+.perk b{display:inline-block;min-width:7em}
+details{margin-top:9px}
+summary{cursor:pointer}
+.growth h2,.growth h3{margin:0}
+.growth .fine{font-size:13px}
+#picks{margin:10px 0}
+.pick{display:grid;grid-template-columns:38px 1fr 40px 66px 40px;align-items:center;gap:3px;padding:5px 7px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.pick>b{font:600 21px serif;color:var(--tint)}
+.pick button{padding:0;min-height:38px;font-size:18px}
+.pick button:enabled{color:var(--tint)}
+.pick output{text-align:center}
+.pick.added{background:#21424a;box-shadow:inset 2px 0 var(--tint)}
+.pick.added output{color:var(--tint)}
+.growth-info{font-size:14px;line-height:1.4}
+.growth-info small{font-size:12px}
+.commit{display:flex;gap:10px;margin:14px 0 10px}
+.commit .primary{flex:1}
+.growth .preview-stats{min-height:25px;font-size:13px}
+@media(max-width:930px){.pick{grid-template-columns:26px 1fr 34px 54px 34px;padding-inline:4px}.growth .panel{padding:13px}}
+@media(max-width:760px){.growth .chart{grid-row:2}.compass{height:255px}.coordinates{font-size:12px}}
 .chosen{border-color:var(--gold);background:#493e2c}
 .inset{border-left:3px solid #76bfae;background:#19323b;padding:11px 13px;margin:12px 0}
 .actions button{display:block;text-align:left;width:100%;margin:8px 0}
 .actions .primary small{color:#304944}
 .cost{float:right}
-#sound,#pauseKey{font-size:13px;min-height:34px;padding:4px 12px}
+#settingsKey,#pauseKey{font-size:13px;min-height:34px;padding:4px 12px}
 @media(max-width:760px){.columns{grid-template-columns:1fr}.copy{background:#07161eb8}.panel{padding:14px}.copy p{font-size:14px}.keys{font-size:13px}.brand{font-size:17px}.eyebrow{font-size:10px}}
 @media(max-height:650px){main{padding:4px 0}header{padding:0;margin-bottom:5px}#field{width:min(100%,calc((100dvh - 110px) * 1.77778))}}
+/* Controls and preferences */
+body:has(dialog[open]){overflow:hidden}
+.pad-focus{outline:3px solid var(--gold);outline-offset:3px;box-shadow:0 0 16px #ebc68742}
+.pick.pad-focus{background:#244349}
+.pick,button,select,summary,input{scroll-margin:12px}
+#pause{gap:8px}
+#device{color:var(--sea)}
+#settingsKey{border-color:var(--sea);color:var(--sea)}
+#settings{position:fixed;width:min(670px,96vw);max-width:96vw;max-height:94dvh;padding:0;color:var(--ivory);
+ border:1px solid #668a89;border-radius:10px;background:linear-gradient(150deg,#173a42,#0c202a 60%);box-shadow:0 20px 70px #0008}
+#settings::backdrop{background:#020e17c7;backdrop-filter:blur(5px)}
+#settings[open]{display:flex;flex-direction:column}
+.sheetTitle,.sheetFoot{padding:14px 24px}
+.sheetTitle h2{margin:0;color:var(--gold)}
+#saveState{margin-right:auto;margin-left:10px}
+#sections{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);padding:0 16px}
+#sections button{border-radius:0;padding-inline:2px;background:transparent;border:0;border-bottom:3px solid transparent;color:var(--mute)}
+#sections button[aria-pressed=true]{color:var(--sea);border-color:var(--sea);background:#73f5d60c}
+#sections button:hover{background:#73f5d61a}
+#optionBody{padding:16px 26px;overflow:auto;overscroll-behavior:contain;min-height:0}
+#settings label{grid-template-columns:minmax(10em,1fr) 1.25fr;min-height:54px;border-bottom:1px solid #52727655}
+#settings label span{display:flex;gap:10px;align-items:center}
+#settings output{min-width:3.6em;color:var(--sea);text-align:right}
+#settings input[type=range]{width:100%;min-width:0;accent-color:var(--sea)}
+#settings input[type=checkbox]{appearance:none;margin:0 2px;justify-self:end;cursor:pointer;background:#071a22;border:1px solid #5c8286;border-radius:24px;width:48px;padding:3px}
+#settings input[type=checkbox]:before{display:block;content:"";background:var(--mute);width:17px;height:17px;border-radius:50%}
+#settings input:checked{background:#206059;border-color:var(--sea)}
+#settings input:checked:before{margin-left:auto;background:#abffeb}
+#settings select,#settings button:not([data-section]){font-size:14px;min-height:34px;padding:5px 11px}
+.connection{display:flex;align-items:center;gap:10px;font-size:13px;border-left:2px solid var(--sea);background:#79d3c610;padding:9px 12px;margin-bottom:6px}
+#padName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#signal{color:var(--sea);white-space:nowrap}
+#settings p{margin:12px 0 6px}
+.sheetFoot{border-top:1px solid var(--line)}
+#optionHint{flex:1;min-width:10em}
+#resetAll,#resetKeys{color:var(--mute);background:transparent}
+.bindGrid{display:grid;grid-template-columns:1.15fr 1fr 1fr;align-items:center;text-align:center;gap:6px 12px;margin:12px 0;font-size:14px}
+.bindGrid b{font-weight:normal;text-align:left}
+.bindGrid strong{font-size:13px}
+#capture{background:#132f37;border:1px solid var(--gold);padding:18px;text-align:center;margin:8px 0}
+#diagram svg{display:block;width:100%;max-height:42vh;margin-top:10px}
+#diagram text{fill:var(--ivory);font:600 12px system-ui;text-anchor:middle}
+#diagram .lit>*:first-child{fill:#ffcf7e;stroke:#fff2ca}
+#diagram .lit text{fill:#09212a}
+#readout{font-size:14px;color:var(--sea);min-height:1.6em}
+#endTest{display:block;margin:10px auto}
+#settings :focus-visible{outline-offset:1px}
+@media(max-width:560px){
+ header div{flex-wrap:wrap;gap:6px}
+ .sheetTitle,.sheetFoot,#optionBody{padding:10px 12px}
+ #sections{padding:0 4px;font-size:13px}
+ #settings label{font-size:13px;grid-template-columns:42% 1fr}
+ #settings select{min-width:0}
+ .bindGrid{gap:6px;font-size:12px}
+ #settings .bindGrid button:not([data-section]){padding:5px 2px}
+ #saveState{font-size:11px;margin-left:0}
+ .connection{gap:6px;font-size:12px}
+}
+#clearSheet{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:linear-gradient(90deg,#06172242,#091b29c9,#06172242);animation:arrival .45s ease-out}
+#clearSheet>div{padding:20px 5%;min-width:45%;border-block:1px solid var(--gold);background:linear-gradient(90deg,transparent,#081827ec 12%,#081827ec 88%,transparent);animation:clearUp .7s ease-out}
+#clearSheet h2{margin:7px 0;font-size:clamp(21px,3vw,38px);color:var(--gold);text-shadow:0 0 16px #f5c77955}
+#clearSheet .eyebrow{letter-spacing:.4em}
+#proceed{margin-top:6px;min-width:185px}
+@keyframes arrival{from{opacity:0}}
+@keyframes clearUp{from{opacity:0;transform:translateY(20px)}}
+@media(prefers-reduced-motion:reduce){#clearSheet,#clearSheet>div{animation:none}}
+.growthHead{display:flex;align-items:center;gap:8px;margin:8px 0;background:#142f38;border-left:2px solid var(--gold)}
+#heroArt{flex:none;width:90px;height:90px;aspect-ratio:1;outline:none;image-rendering:pixelated}
+.shift{font-size:14px;line-height:1.65;margin:9px 6px;color:var(--ivory)}
+.bottles{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.bottles small{display:block}
+@media(max-width:580px){#clearSheet{position:relative}#clearSheet>div{width:100%}.bottles{grid-template-columns:1fr}}
+#shelf{width:100%;aspect-ratio:240/62;outline:none;image-rendering:pixelated;margin:12px auto 18px}
+#clearSheet .eyebrow:not(:first-child){letter-spacing:.06em;font-size:14px}
+.classCard{display:flex;align-items:center;gap:6px;margin-top:13px;padding:8px;background:#122d36;border-left:3px solid var(--accent);font-size:14px}
+.classCard b,.basicGuide b{color:var(--accent);font-size:15px}
+#jobArt{flex:none;width:84px;height:84px;aspect-ratio:1;outline:none;image-rendering:pixelated}
+.basicGuide{margin:6px auto 10px;text-align:center}
+.seals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seal{border-radius:5px;padding:10px 12px;background:linear-gradient(140deg,color-mix(in srgb,var(--tint) 12%,#0a1c26),#0a1c26);border:1px solid var(--line);border-top:2px solid var(--tint);color:var(--tint)}
+.seal>div{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:.12em;margin-bottom:6px}
+.seal svg{width:27px;height:27px;filter:drop-shadow(0 0 5px currentColor)}
+.seal select{width:100%;padding:5px 6px;min-height:36px;font-weight:bold;color:var(--tint);font-size:14px}
+.seal option{color:var(--ivory)}
+.seal p{font-size:13px;line-height:1.5;color:#d0dfde;margin:6px 0 0}
+.seal.empty{--tint:#88a6a8;border-style:dashed}
+@media(max-width:455px){.seal{padding:7px}.seals{gap:6px}.seal select{font-size:12px;padding:3px}}
+.resonance{margin:5px 0 9px;padding:7px 10px;border-block:1px solid #cdac6952;background:#071c2766;font-size:13px;line-height:1.75}
+.compass .awake{filter:drop-shadow(0 0 4px #f5d7a596)}
+.compass .star,.compass .spark{transform-origin:200px 166px}
+@media(prefers-reduced-motion:no-preference){
+ .compass .star{animation:starRise .65s ease-out}
+ .compass .spark{animation:starSpin 14s linear infinite}
+}
+@keyframes starRise{from{opacity:.35;transform:rotate(-120deg) scale(.65)}}
+@keyframes starSpin{to{transform:rotate(360deg)}}
+
 </style>
 <main>
-<header><div><a class="portal-link" href="../" aria-label="ポータルに戻る">← <img src="../art/mark.svg" alt="">TDR PORTAL</a><span class="brand">TDR / ORIGIN</span><span class="eyebrow">潮鐘の街　·　試作 01</span></div><div><button id="pauseKey" hidden>一時停止 Esc</button><button id="sound">音　OFF</button></div></header>
+<header><div><a class="portal-link" href="../" aria-label="ポータルに戻る">← <img src="../art/mark.svg" alt="">TDR PORTAL</a><span class="brand">TDR / ORIGIN</span><span class="eyebrow">潮鐘の街　·　試作 01　／　潮の灯</span></div><div><button id="pauseKey" hidden>一時停止 Esc</button><span class="fine" id="device"></span><button id="settingsKey" aria-haspopup="dialog">⚙　設定</button></div></header>
 <div id="view"></div>
 <div id="field" hidden><canvas width="960" height="540" aria-label="戦闘エリア"></canvas>
-<div id="pause" hidden><h2>潮止まり</h2><p>一時停止中</p><button class="primary" id="resume">戦闘に戻る</button></div>
+<div id="pause" hidden><h2>潮止まり</h2><p id="stopReason">一時停止中</p><button class="primary" id="resume">戦闘に戻る</button><button id="pauseOptions">設定</button></div>
+<section id="clearSheet" hidden aria-live="polite"></section>
 <p id="tip" class="fine"></p></div>
-<div class="keys"><span><kbd>WASD</kbd> または矢印　移動</span><span><kbd>J</kbd> 連撃・長押し可</span><span><kbd>K</kbd> 回避</span><span><kbd>L</kbd> 職技</span><span><kbd>U</kbd> 薬</span><span><kbd>Esc</kbd> 停止</span></div>
-<footer><span>PC・キーボード専用　／　ブラウザ内の一時データのみ。再読み込みで初期化。</span><span>THE TIDAL BELL　 ◇　 DESIGN BUILD</span></footer>
+<div class="keys" id="hints"></div>
+<footer><span>PC　／　設定のみ自動保存。再読み込みで冒険はリセットされます。</span><span>THE TIDAL BELL　 ◇　 DESIGN BUILD</span></footer>
 </main>
+<dialog id="settings" aria-labelledby="settingsTitle">
+ <div class="between sheetTitle"><h2 id="settingsTitle">設定</h2><span class="fine" id="saveState"></span><button id="closeOptions">閉じる　×</button></div>
+ <nav id="sections" aria-label="設定の種類">
+  <button data-section="general">操作</button><button data-section="layout">ボタン配置</button>
+  <button data-section="test">入力テスト</button><button data-section="media">音・画面</button>
+ </nav>
+ <div id="optionBody">
+  <div class="connection"><b id="signal"></b><span id="padName"></span><small id="mapping"></small></div>
+  <section id="general">
+   <label>戦闘の操作<select id="mode"><option value="auto">自動（併用）</option><option value="key">キーボード</option><option value="pad">ゲームパッド</option></select></label>
+   <label>ボタン表示<select id="style"><option value="auto">自動</option><option value="xbox">Xbox</option><option value="ps">PlayStation</option><option value="switch">Switch</option></select></label>
+   <label>メニューの決定<select id="confirm"><option value="bottom">下ボタン</option><option value="right">右ボタン</option></select></label>
+   <label>スティックの遊び<span><input type="range" min="0" max="60" step="1" id="dead"><output for="dead"></output></span></label>
+   <label>通常攻撃<select id="attackMode"><option value="hold">長押しで連撃</option><option value="tap">単押し</option></select></label>
+   <p class="fine" id="padGuide"></p>
+  </section>
+  <section id="layout" hidden>
+   <div class="bindGrid" id="bindings"></div>
+   <p class="fine">変更する欄を選んでから新しいキーかボタンを押してください。使用中なら入れ替わります。矢印・左スティック・十字キーは常に移動に使えます。</p>
+   <button id="resetKeys">配置を初期化</button>
+  </section>
+  <section id="test" hidden>
+   <div id="diagram"></div>
+   <p class="centered" id="readout"></p>
+   <p class="fine centered" id="testInfo"></p>
+   <button id="endTest">入力テストを終了</button>
+  </section>
+  <section id="media" hidden>
+   <label>消音<input type="checkbox" id="mute"></label>
+   <label>BGM<span><input type="range" id="bgm" min="0" max="100" step="5"><output for="bgm"></output></span></label>
+   <label>効果音<span><input type="range" id="se" min="0" max="100" step="5"><output for="se"></output></span></label>
+   <label>視点<select id="camera"><option value="quarter">クォータービュー</option><option value="top">俯瞰（従来）</option></select></label>
+   <label>画面振動（被弾時）<input type="checkbox" id="shake"></label>
+   <label>ダメージ数値<input type="checkbox" id="numbers"></label>
+   <label>フルスクリーン<button id="full">全画面にする</button></label>
+   <p class="fine" id="soundInfo"></p>
+  </section>
+  <div id="capture" hidden><h3 id="waiting"></h3><p id="captureNote"></p><button id="cancelCapture">キャンセル</button></div>
+ </div>
+ <div class="between sheetFoot"><span id="optionHint" class="fine" role="status"></span><button id="resetAll">初期設定に戻す</button></div>
+</dialog>
 <template id="art">
 <svg viewBox="0 0 1000 225" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
 <defs>
@@ -92,7 +256,7 @@ canvas{display:block;width:100%;aspect-ratio:16/9;outline:1px solid #60767b}
 </template>
 <script>
 const R={
- "version":"0.9.0",
+ "version":"0.16.0",
  "stats":["STR","INT","VIT","AGI","DEX","MND"],
  "statNames":["筋力","知性","耐久","敏捷","技術","精神"],
  "races":[
@@ -111,12 +275,57 @@ const R={
   {"name":"渡り手","bonus":[0,0,0,10,10,0],"mix":[25,10,65],"skill":"輪舞","reach":99,"arc":360,"power":170,"start":9,"end":31,"cd":144}
  ],
  "elements":[
-  {"name":"火","color":"#ff9779","delta":[2,-1,0,0,0,0]},
-  {"name":"氷","color":"#9bcfff","delta":[-1,2,0,0,0,0]},
-  {"name":"土","color":"#edc77b","delta":[0,0,2,-1,0,0]},
-  {"name":"風","color":"#82e4ac","delta":[0,0,-1,2,0,0]},
-  {"name":"雷","color":"#cdb0ff","delta":[0,0,0,0,2,-1]},
-  {"name":"水","color":"#71e4eb","delta":[0,0,0,0,-1,2]}
+  {"name":"火","color":"#ff9779"},
+  {"name":"氷","color":"#9bcfff"},
+  {"name":"土","color":"#edc77b"},
+  {"name":"風","color":"#82e4ac"},
+  {"name":"雷","color":"#cdb0ff"},
+  {"name":"水","color":"#71e4eb"}
+ ],
+ "cycle":[0,1,3,2,4,5],
+ "awakening":{
+  "haste":[0,1,2],"radiance":[0,15,25],"store":[0,50,75],"capacity":[0,40,80],
+  "swap":180,"starSwap":90,"window":180,"bonus":60
+ },
+ "stances":[
+  {"name":"火勢","text":"連撃が続くと前段の連続命中ごとに威力＋6%"},
+  {"name":"氷結","text":"同じ敵に通常攻撃を4回当てると0.5秒凍結"},
+  {"name":"岩鎧","text":"攻撃動作中の被害をさらに10%軽減"},
+  {"name":"継ぎ風","text":"命中後に回避すると終了後0.4秒間、次の段から再開"},
+  {"name":"放電","text":"通常攻撃・職技が4回当たるごとに攻撃基準の60%で追撃"},
+  {"name":"吸収","text":"通常攻撃・職技で削ったHPの5%を吸収"}
+ ],
+ "passives":[
+  [
+   {"id":"heavy","name":"強打","text":"連撃の最終段の威力＋20%"},
+   {"id":"sweep","name":"広刃","text":"斬撃の角度＋30°（最大360°）、魔法弾は半径＋6"},
+   {"id":"blast","name":"追爆","text":"最終段の命中地点に爆発。周囲に攻撃基準の60%の追撃"}
+  ],
+  [
+   {"id":"reach","name":"氷刃","text":"連撃の最終段の射程＋45"},
+   {"id":"slow","name":"冷気","text":"職技を当てた敵の移動速度を2秒間30%低下"},
+   {"id":"freeze","name":"凍結","text":"返響を乗せた職技で敵の動きと攻撃予告を0.7秒止める"}
+  ],
+  [
+   {"id":"brace","name":"構え","text":"職技の動作中に受けるダメージを25%軽減"},
+   {"id":"poise","name":"踏ん張り","text":"被弾後の無敵時間が0.5秒から0.8秒に延長"},
+   {"id":"counter","name":"反撃","text":"被弾時、攻撃した敵に攻撃基準の80%のダメージ"}
+  ],
+  [
+   {"id":"quick","name":"速撃","text":"回避終了後0.4秒以内の連撃の初撃が3フレーム早く出る"},
+   {"id":"agile","name":"早足","text":"回避の待ち時間が0.75秒から0.6秒に短縮"},
+   {"id":"double","name":"二段回避","text":"回避の終了後、待ち時間中にもう一度だけ回避できる"}
+  ],
+  [
+   {"id":"spark","name":"帯電","text":"連撃の最終段が当たると職技の待ち時間を0.3秒短縮"},
+   {"id":"critical","name":"会心","text":"連撃・職技を5回当てるごとに、その一撃のダメージが1.5倍"},
+   {"id":"chain","name":"連鎖","text":"職技の命中地点から近くの別の敵へ最大2回、攻撃基準の80%で放電"}
+  ],
+  [
+   {"id":"flow","name":"湧水","text":"直前回避に成功すると最大HPの3%を回復。回避1回につき一度"},
+   {"id":"potion","name":"調薬","text":"薬の回復量に最大HPの15%を加算"},
+   {"id":"regen","name":"再生","text":"戦闘中、3秒ごとに最大HPの2%を回復"}
+  ]
  ],
  "gear":[
   {"name":"古い船札","flat":[0,0,0,0,0,0],"axis":[0,0,0]},
@@ -127,12 +336,24 @@ const R={
  ],
  "weapon":[2,2,0,0,2,0],
  "xp":[0,40,100,180,280,400,540,700,880,1080,1300,1540,1800,2080,2380,2700,3040,3400,3780,4180],
- "normal":[[7,22,77,112,90],[8,23,83,135,105],[13,34,97,170,155]],
+ "normal":[
+  {"name":"片手剣","finish":"薙ぎ払い","color":"#8cebd4","move":0.36,"hint":"敵を正面に集め、広い扇でまとめて斬る。","steps":[[7,22,77,112,90],[8,23,83,135,105],[13,34,97,170,155]]},
+  {"name":"灯杖","finish":"貫通弾","color":"#c6afff","move":0.56,"speed":14,"hint":"距離を取りながら魔法弾を撃つ。3発目は敵を貫く。","steps":[[12,32,246,8,104],[13,34,258,8,113],[17,42,312,12,158]]},
+  {"name":"双剣","finish":"回転斬り","color":"#ffc278","move":0.70,"hint":"懐に入り左右交互に斬る。5段目は背後にも届く。","steps":[[5,13,52,78,60],[5,14,54,86,65],[5,13,54,78,64],[6,14,58,95,74],[8,24,76,360,112]]}
+ ],
+ "impact":{
+  "jobs":[
+   [[2,4,54],[25,10,98],[40,15,130]],
+   [[3,4,42],[10,8,72],[56,16,110]],
+   [[1,5,67],[10,12,105],[16,16,128]]
+  ],
+  "attacks":{"claw":[22,12],"beam":[10,6],"slam":[52,21],"hook":[40,18],"ring":[66,26],"lash":[50,22],"echo":[78,30]}
+ },
  "monsters":{
-  "crab":{"name":"殻歩き","hp":120,"r":17,"speed":82,"armor":8,"color":"#db956e","weak":4,"resist":2,"moves":["claw"]},
-  "ray":{"name":"宙エイ","hp":92,"r":14,"speed":98,"armor":4,"color":"#83cacf","weak":2,"resist":3,"moves":["beam"]},
-  "ward":{"name":"錨番","hp":270,"r":22,"speed":62,"armor":24,"color":"#c19cdb","weak":1,"resist":0,"moves":["slam","hook"]},
-  "bell":{"name":"鐘守オルガ","hp":3300,"r":31,"speed":76,"armor":18,"color":"#e3be73","weak":0,"resist":5,"moves":["hook","ring","lash"],"phase2":["lash","ring","hook","echo"]}
+  "crab":{"weight":100,"name":"殻歩き","hp":120,"r":17,"speed":82,"armor":8,"color":"#db956e","weak":4,"resist":2,"moves":["claw"]},
+  "ray":{"weight":75,"name":"宙エイ","hp":92,"r":14,"speed":98,"armor":4,"color":"#83cacf","weak":2,"resist":3,"moves":["beam"]},
+  "ward":{"weight":155,"name":"錨番","hp":270,"r":22,"speed":62,"armor":24,"color":"#c19cdb","weak":1,"resist":0,"moves":["slam","hook"]},
+  "bell":{"weight":null,"name":"鐘守オルガ","hp":3300,"r":31,"speed":76,"armor":18,"color":"#e3be73","weak":0,"resist":5,"moves":["hook","ring","lash"],"phase2":["lash","ring","hook","echo"]}
  },
  "attacks":{
   "claw":["鋏","fan",88,105,0,39,48,23],
@@ -144,27 +365,54 @@ const R={
   "echo":["内鐘","circle",154,360,0,48,68,60]
  },
  "rooms":[
-  {"id":"A","name":"干潮の船着場","xp":40,"jp":50,"spawn":[["crab",540,270]],"tip":"赤い扇から出るか、直前に回避。J 長押しで三連撃。"},
+  {"id":"A","name":"干潮の船着場","xp":40,"jp":50,"spawn":[["crab",540,270]],"tip":"赤い扇から出るか、直前に回避。"},
   {"id":"B","name":"傾いた市庭","xp":60,"jp":50,"spawn":[["crab",480,170],["ray",740,360]],"tip":"細い潮線は発射まで向きが変わらない。横から回り込め。"},
   {"id":"C","name":"沈む参道","xp":80,"jp":50,"spawn":[["ward",560,270],["crab",710,140]],"tip":"錨番の落錨は全周。外へ離れるか、光が満ちる直前に回避。"},
-  {"id":"D","name":"鐘楼の階段","xp":100,"jp":50,"spawn":[["ward",610,270],["ray",720,390],["crab",460,155]],"tip":"宙エイの射線を見ながら、狭い場所に追い込まれないように。"},
+  {"id":"D","name":"鐘楼の階段","reinforcements":[["ward",755,185],["crab",670,350]],"xp":100,"jp":50,"spawn":[["ward",610,270],["ray",720,390],["crab",460,155]],"tip":"宙エイの射線を見ながら、狭い場所に追い込まれないように。"},
   {"id":"E","name":"逆さ鐘楼","xp":120,"jp":50,"spawn":[["bell",645,270]],"tip":"外鐘は足元が安全。半分を切ると、足元を打つ内鐘が加わる。"},
   {"id":"X","name":"造船所跡","xp":60,"jp":50,"spawn":[["crab",510,180],["crab",640,360]],"tip":"任意の寄り道。2体の鋏をまとめて誘い、隙に攻撃。"},
   {"id":"Y","refill":1,"name":"水没文庫","xp":80,"jp":50,"spawn":[["ray",550,160],["ray",710,380]],"tip":"任意の寄り道。射線が重なる前に片方を倒す。"}
  ],
- "settings":{"time":8,"rest":2,"heal":40,"vials":2,"jobStep":50,"cap":8,"step":4,"threshold":12,"fps":60,"width":960,"height":540,"limit":10800}
+ "drinks":["火灯の赤酒","薄氷の白酒","岩窟の麦酒","風渡りの果実酒","稲妻の蜂蜜酒","潮騒の蒸留酒"],
+ "settings":{"time":8,"rest":2,"heal":40,"vials":2,"jobStep":50,"points":2,"cap":8,"step":4,"threshold":12,"fps":60,"width":960,"height":540,"limit":10800}
 }
 ;
 'use strict';
-// TDR-Origin v0.9. 画面・音声・乱数に依存しない60Hzの試作ルール。
+// TDR-Origin v0.16. 画面・音声・乱数に依存しない60Hzの試作ルール。
 function makeOrigin(R){
  const S=R.settings,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const aim=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x), dir=(x,y)=>Math.atan2(y,x);
  const room=id=>R.rooms.find(r=>r.id===id);
+ // Keep explicit choices while eligible. Unassigned slots use the highest remaining Lv.
+ function available(c){
+  return c.picks.map((_,i)=>i).filter(i=>c.picks[i]>=2).sort((i,j)=>c.picks[j]-c.picks[i]);
+ }
+ function setSlot(c,slot,i){
+  const list=available(c);
+  if(![0,1].includes(slot)||!list.includes(i)||slot>=list.length)return false;
+  const slots=[c.b.main,c.b.sub];
+  if(slots[1-slot]===i)slots[1-slot]=slots[slot];
+  slots[slot]=i;c.slots=slots;refresh(c);return true;
+ }
+ // Preserve stat indices and T/D/R pairs. Only the growth ring follows clockwise order.
+ const ring=R.cycle,A=R.awakening;
+ const next=i=>ring[(ring.indexOf(i)+1)%ring.length];
+ const isLight=i=>i>=0&&ring.indexOf(i)%2===0;
+ function growth(picks){
+  const loss=[];
+  for(const i of ring){
+   const j=next(i);
+   loss[j]=Math.max(0,picks[i]-picks[j]);
+  }
+  const mod=picks.map((v,i)=>2*v-loss[i]);
+  const rank=offset=>Math.min(2,Math.floor(Math.min(...[0,2,4].map(k=>picks[ring[k+offset]]))/2));
+  const light=rank(0),dark=rank(1),star=light>0&&dark>0;
+  return {loss,mod,light,dark,star,swapFrames:star?A.starSwap:A.swap};
+ }
  function build(c){
   const lv=R.xp.filter(x=>x<=c.xp).length, job=R.jobs[c.job], gear=R.gear[c.gear];
   const base=R.races[c.race].base.map((n,i)=>n+R.sexes[c.sex].delta[i]+2*(lv-1)+R.weapon[i]+gear.flat[i]);
-  const mod=base.map((n,i)=>c.picks.reduce((a,b,k)=>a+b*R.elements[k].delta[i],0));
+  const circle=growth(c.picks),{mod}=circle;
   const stats=base.map((b,i)=>Math.floor(b*(100+mod[i])*(100+job.bonus[i])/10000));
   const axes=[0,1,2].map(i=>clamp(50+S.step*(c.picks[2*i]-c.picks[2*i+1]),0,100));
   const effective=axes.map((v,i)=>clamp(v+gear.axis[i],0,100));
@@ -173,57 +421,151 @@ function makeOrigin(R){
   const hp=80+5*stats[2], speed=clamp(164+2*stats[3],164,260);
   const skill={start:job.start+(T>0?5:0),end:job.end+(T>0?5:0),range:job.reach+(T<0?88:0),angle:job.arc,
    power:job.power+(T>0?45:T<0?-10:0),cd:job.cd-(Z>0?36:0)};
-  const element=c.picks.some(Boolean)?c.picks.indexOf(Math.max(...c.picks)):-1;
-  return {lv,jlv:1+Math.min(18,Math.floor(c.jp/S.jobStep)),base,mod,stats,axes,effective,T,D,Z,atk,hp,speed,skill,element};
+  const list=available(c),[first,second]=c.slots;
+  const main=list.includes(first)?first:list[0]??-1;
+  const sub=second!==main&&list.includes(second)?second:list.find(i=>i!==main)??-1;
+  // A split 1+1 still has a skill affinity, but neither active stance yet.
+  const element=main>=0?main:c.picks.some(Boolean)?c.picks.indexOf(Math.max(...c.picks)):-1;
+  const paired=element>=0&&c.picks[element^1]>0;
+  const traits={};
+  R.passives.forEach((list,i)=>list.forEach(({id},rank)=>{
+   if(c.picks[i]>=(rank+1)*2)traits[id]=true;
+  }));
+  const impact=impactStats(stats,c.job,skill.cd,mod[3]);
+  return {impact,main,sub,traits,paired,lv,jlv:1+Math.min(18,Math.floor(c.jp/S.jobStep)),base,...circle,stats,axes,effective,T,D,Z,atk,hp,speed,skill,element};
  }
  function refresh(c,full=false){
   c.b=build(c); c.hp=full?c.b.hp:Math.min(c.hp,c.b.hp);
  }
  function make(race=0,sex=2,job=0){
-  const c={race,sex,job,gear:0,xp:0,jp:0,hp:0,picks:[0,0,0,0,0,0],vials:S.vials,time:S.time,
-   done:[],rested:false,flux:false,won:false};refresh(c,true);return c;
+  const c={race,sex,job,slots:[],gear:0,xp:0,jp:0,hp:0,picks:[0,0,0,0,0,0],vials:S.vials,time:S.time,
+   done:[],rested:false,drank:false,won:false};refresh(c,true);return c;
  }
- const left=c=>c.b.jlv-1-c.picks.reduce((a,b)=>a+b,0);
+ const left=c=>(c.b.jlv-1)*S.points-c.picks.reduce((a,b)=>a+b,0);
  function pick(c,i){
   if(left(c)<=0||!Number.isInteger(i)||i<0||i>5||c.picks[i]>=S.cap)return false;
   c.picks[i]++;refresh(c);return true;
  }
  const allowedGear=c=>[0,...(c.done.includes('B')?[1,2]:[]),...(c.done.includes('X')?[3]:[]),...(c.done.includes('Y')?[4]:[])];
  function equip(c,i){if(!allowedGear(c).includes(i))return false;c.gear=i;refresh(c);return true}
- const fluxPending=c=>c.done.includes('C')&&!c.flux&&left(c)===0;
  const reserve=c=>5-c.done.filter(i=>'ABCDE'.includes(i)).length;
- function flux(c,resist){
-  if(!fluxPending(c))return false;
-  const i=c.b.element;
-  if(resist){if(c.time<=reserve(c))return false;c.time--}
-  else {if(i<0||c.picks[i^1]>=S.cap)return false;c.picks[i]--;c.picks[i^1]++}
-  c.flux=true;refresh(c);return true;
+ const barOpen=c=>c.done.includes('C')&&!c.drank&&!c.won&&left(c)===0;
+ // A single optional drink transfers one invested point from the opposite element.
+ function drink(c,to){
+  if(!barOpen(c)||!Number.isInteger(to)||to<0||to>=R.elements.length||
+     c.time<=reserve(c)||c.picks[to]>=S.cap||c.picks[to^1]===0)return false;
+  c.picks[to^1]--;c.picks[to]++;c.drank=true;c.time--;refresh(c);return true;
  }
  function rest(c){
   if(!c.done.includes('D')||c.won||c.rested||c.time<reserve(c)+S.rest)return false;
   c.rested=true;c.time-=S.rest;c.vials=S.vials;refresh(c,true);return true;
  }
  function routes(c){
-  if(c.won||left(c)||fluxPending(c)||c.time<reserve(c))return [];
+  if(c.won||left(c)||c.time<reserve(c))return [];
   const main=Array.from('ABCDE').find(i=>!c.done.includes(i)),list=[main];
   const extra=main==='C'?'X':main==='D'?'Y':null;
   if(extra&&!c.done.includes(extra)&&c.time>reserve(c))list.push(extra);
   return list;
  }
+ function spawn(list){
+  return list.map(([key,x,y])=>({x,y,key,...R.monsters[key],max:R.monsters[key].hp,
+   stun:0,steady:0,interrupted:false,a:Math.PI,mode:'walk',timer:0,move:0,phase:1,flash:0,cold:0}));
+ }
+ function nextWave(f){
+  const list=room(f.id).reinforcements;
+  if(!list||f.wave!==1)return false;
+  f.wave++;f.events.push('wave');
+  f.mobs=spawn(list);
+  for(const e of f.mobs){
+   if(f.p.x>S.width/2)e.x=S.width-e.x;
+   e.a=aim(e,f.p);e.mode='recover';e.timer=60;
+  }
+  return true;
+ }
  function start(c,id){
   if(!routes(c).includes(id))throw Error('illegal route '+id);
   const a=structuredClone(c);a.time--;
-  const p={x:205,y:270,r:14,hp:a.hp,a:0,b:a.b,job:a.job,vials:a.vials,cd:0,dodge:0,inv:0,safe:0,action:null,
-   charge:0,combo:0,chain:0,flask:0};
-  const mobs=room(id).spawn.map(([key,x,y])=>({x,y,key,...R.monsters[key],max:R.monsters[key].hp,
-   a:Math.PI,mode:'walk',timer:0,move:0,phase:1,flash:0}));
-  return {a,id,p,mobs,t:0,status:'play',hits:0,dodges:0,perfect:0,skills:0,attacks:0,heals:0,events:[]};
+  const p={x:205,y:270,r:14,hp:a.hp,a:0,b:{...a.b},job:a.job,vials:a.vials,cd:0,dodge:0,inv:0,safe:0,action:null,
+   stun:0,swapCd:0,radiance:0,shadow:0,lastSide:null,lastContact:0,volts:0,drain:0,lastLight:null,charge:0,combo:0,chain:0,flask:0,landed:0,second:false,quick:0,perfectRoll:false};
+  const mobs=spawn(room(id).spawn);
+  return {a,id,p,mobs,wave:1,breaks:0,staggers:0,cancels:0,absorbed:0,blocked:0,t:0,status:'play',hits:0,dodges:0,perfect:0,skills:0,attacks:0,heals:0,events:[],effects:[],bolts:[],lightHit:null};
  }
  function finish(f){
   if(f.status!=='win')throw Error('room not won');
   const c=structuredClone(f.a),r=room(f.id);
   c.done.push(f.id);c.hp=f.p.hp;c.vials=Math.min(S.vials,f.p.vials+(r.refill||0));c.xp+=r.xp;c.jp+=r.jp;
   c.won=f.id==='E';refresh(c);return c;
+ }
+ // 世界座標の距離と60Hzのフレーム。方向は命中した瞬間に固定する。
+ const factor=n=>clamp(100+4*(n-20),75,200);
+ function impactStats(stats,job,cd,agiPercent){
+  const [str,int,vit,agi,dex,mnd]=stats;
+  const weight=factor(vit);
+  // 敏捷の整数値が変わらない配分でも風の補正を反映。重量の寄与は1/4。
+  const recovery=clamp(factor(agi)+3*agiPercent+(weight-100)/4,75,220);
+  const retry=clamp(Math.round(cd*45/factor(mnd)),24,90);
+  // 通常段・最終段・職技。距離と時間は相手の重量を適用してから丸める。
+  const moves=R.impact.jobs[job].map(([push,frames,force],i)=>({
+   push:push*factor(str)/100,
+   frames:frames*factor(job===1||i===2?int:dex)/100,
+   force:force+2*(dex-20)
+  }));
+  return {weight,recovery,retry,moves};
+ }
+ function received(b,key){
+  const [push,frames]=R.impact.attacks[key],{weight,recovery}=b.impact;
+  return {push:Math.round(push*100/weight),
+   frames:clamp(Math.round(frames*100/recovery),4,24)};
+ }
+ function dealt(b,index,weight){
+  if(!weight)return {push:0,frames:0};
+  const m=b.impact.moves[index];
+  return {push:Math.round(m.push*100/weight),
+   frames:m.force>=weight?clamp(Math.round(m.frames*100/weight),3,36):0};
+ }
+ function shove(o,angle,distance,maxTicks=9){
+  if(!distance)return;
+  const ticks=clamp(Math.ceil(distance/6),1,Math.min(9,maxTicks));
+  o.push={angle,left:ticks,step:2*distance/(ticks*(ticks+1))};
+ }
+ function slide(o){
+  if(!o.push)return false;
+  const h=o.push;
+  walk(o,h.angle,h.step*h.left);
+  if(!--h.left)o.push=null;
+  return true;
+ }
+ function stagger(o,frames){
+  o.stun=o.stunTotal=frames;
+ }
+ function hitEnemy(f,e,m,boltAngle){
+  if(e.hp<=0||e.frozen||!e.weight||e.stun)return;
+  const p=f.p,index=m.kind==='skill'?2:m.finisher?1:0;
+  const {push,frames}=dealt(p.b,index,e.weight);
+  const stop=frames&&!e.steady;
+  // 予告を動かさない。止められるのは最終段と職技だけ。
+  if(e.mode==='warn'){
+   if(!index||!stop||e.interrupted)return;
+   e.mode='recover';e.timer=12;e.interrupted=true;
+   f.breaks++;f.events.push('break');effect(f,e,'#ffdc8c','中断',30);
+  }
+  const angle=boltAngle??(dist(p,e)?aim(p,e):p.a);
+  shove(e,angle,push);
+  if(stop){
+   stagger(e,frames);e.steady=frames+30;
+   f.staggers++;
+  }
+ }
+ function hitHero(f,e){
+  const p=f.p,m=p.action,{push,frames}=received(p.b,e.keyMove);
+  // 判定は age を加算する前に発生。既に飛んでいる弾は残す。
+  if(m?.kind==='skill'&&m.age<=m.start){
+   p.cd=Math.min(p.cd,p.b.impact.retry);
+   f.cancels++;f.events.push('cancel');
+  }
+  p.action=null;p.combo=0;p.chain=0;p.lastLight=null;
+  shove(p,dist(e,p)?aim(e,p):e.a,push,frames);
+  stagger(p,frames);
  }
  function walk(o,a,s){
   o.x=clamp(o.x+s*Math.cos(a),o.r,S.width-o.r);o.y=clamp(o.y+s*Math.sin(a),o.r,S.height-o.r);
@@ -240,31 +582,194 @@ function makeOrigin(R){
  }
  function nextMove(e){const list=e.phase===2?e.phase2:e.moves;return list[e.move%list.length]}
  function incoming(p,power){return Math.max(1,Math.floor(power*100/(100+p.b.stats[2])))}
+ // 返響に限り、命中した相手ごとに主属性とその対を比較する。
+ function affinity(e,i){return e.weak===i?125:e.resist===i?80:100}
+ function hitElement(b,e,move){
+  if(move.kind!=='skill')return move.main??b.main??-1;
+  const i=move.element??b.element;
+  return move.boost&&(move.paired??b.paired)&&affinity(e,i^1)>affinity(e,i)?i^1:i;
+ }
  function value(p,e,move){
-  const b=p.b,special=move.kind==='skill',eff=!special?100:e.weak===b.element?125:e.resist===b.element?80:100;
+  const b=p.b,i=hitElement(b,e,move);
+  const eff=i<0?100:move.kind==='light'?(e.weak===i?110:e.resist===i?90:100):affinity(e,i);
   const def=Math.max(0,e.armor-Math.floor(b.stats[4]/3));
-  return Math.max(1,Math.floor(b.atk*move.power*eff*(move.boost?135:100)/(10000*(100+def))));
+  return Math.max(1,Math.floor(b.atk*move.power*eff*(move.boost?135:100)*(move.crit?1.5:1)/(10000*(100+def))));
+ }
+ function effect(f,at,color,text='',radius=0,from=null){
+  f.effects.push({x:at.x,y:at.y,color,text,radius,from:from&&{x:from.x,y:from.y},time:30});
+ }
+ function recover(f,rate){
+  const p=f.p,amount=Math.min(p.b.hp-p.hp,Math.floor(p.b.hp*rate));
+  if(amount>0){p.hp+=amount;effect(f,p,R.elements[5].color,'+'+amount)}
+ }
+ function bonusHit(f,e,rate){
+  e.hp-=Math.max(1,Math.floor(f.p.b.atk*rate));e.flash=7;
+ }
+ function lightning(f,source){
+  const used=new Set([source]);
+  for(let i=0;i<2;i++){
+   let target=null,range=210;
+   for(const e of f.mobs){
+    if(used.has(e)||e.hp<=0)continue;
+    const d=dist(source,e);
+    if(d<=range){target=e;range=d}
+   }
+   if(!target)break;
+   bonusHit(f,target,.8);
+   effect(f,target,R.elements[4].color,'連鎖',0,source);
+   used.add(target);source=target;
+  }
+ }
+ // Normal attack steps are [startup, duration, range, arc or bolt radius, power].
+ function normal(job,b,index,quick=false){
+  const style=R.normal[job],finisher=index===style.steps.length-1;
+  let [start,end,range,width,power]=style.steps[index];
+  const fast=!!(quick&&b.traits.quick&&index===0);
+  if(fast){start-=3;end-=3}
+  if(b.traits.sweep)width+=style.speed?6:30;
+  if(finisher&&b.traits.reach)range+=45;
+  if(finisher&&b.traits.heavy)power=Math.round(power*1.2);
+  return {kind:'light',age:0,index,finisher,fast,start,end,range,power,
+   angle:style.speed?0:Math.min(360,width),radius:style.speed?width:0};
+ }
+ // Offensive effects use the element at attack start, including delayed projectiles.
+ function onDamage(f,m,e,damage){
+  const p=f.p;
+  if(m.main===1&&m.kind==='light'&&e.hp>0){
+   if(++e.cold===4){
+    e.cold=0;e.frozen=Math.max(30,e.frozen||0);effect(f,e,R.elements[1].color,'氷結',32);
+   }else effect(f,e,R.elements[1].color,'霜 '+e.cold+'/4');
+  }
+  if(m.main===5&&p.hp<p.b.hp){
+   p.drain+=damage;
+   const amount=Math.min(p.b.hp-p.hp,Math.floor(p.drain/20));
+   p.drain%=20;
+   if(amount){p.hp+=amount;f.absorbed+=amount;effect(f,p,R.elements[5].color,'+'+amount)}
+  }
+ }
+ function strike(f,m,targets,boltAngle){
+  const p=f.p,b=p.b,t=b.traits,skill=m.kind==='skill';
+  if(!targets.length)return;
+  // 1振りで複数に当たっても、会心・回復・追撃は一度だけ。
+  const firstContact=!m.hit;
+  if(firstContact){
+   m.hit=true;p.landed++;
+   m.crit=t.critical&&p.landed%5===0;
+   if(m.crit)effect(f,p,R.elements[4].color,'会心',36);
+   if(!skill)f.lightHit=m;
+  }
+  for(const e of targets){
+   const damage=Math.min(e.hp,value(p,e,m));
+   e.hp-=damage;e.flash=7;
+   onDamage(f,m,e,damage);
+   if(skill){
+    const i=hitElement(b,e,m);
+    if(i!==m.element)effect(f,e,R.elements[i].color,'返響・'+R.elements[i].name,32);
+    if(t.slow)e.slow=120;
+    if(t.freeze&&m.boost)e.frozen=42;
+   }
+   hitEnemy(f,e,m,boltAngle);
+  }
+  if(!firstContact)return;
+  f.events.push(m.kind);
+  const first=targets.reduce((a,b)=>dist(p,a)<=dist(p,b)?a:b);
+  // Snapshot the side of the move, even if a bolt arrives after a swap.
+  const light=isLight(m.main);
+  if(skill&&m.main>=0&&!light&&p.shadow){
+   first.hp-=p.shadow;effect(f,first,'#d0adff','闇放出 '+p.shadow,48,p);
+   p.shadow=0;f.events.push('release');
+  }
+  if(b.star){
+   if(p.lastSide!==null&&p.lastSide!==light&&f.t-p.lastContact<=A.window){
+    bonusHit(f,first,A.bonus/100);effect(f,p,'#ffe099','星撃',54,first);
+    f.events.push('star');
+   }
+   p.lastContact=f.t;p.lastSide=light;
+  }
+  if(m.main===4&&++p.volts===4){
+   p.volts=0;bonusHit(f,first,.6);effect(f,first,R.elements[4].color,'放電',30,p);
+  }
+  if(m.main===0&&m.finisher&&m.streak)effect(f,first,R.elements[0].color,'火勢＋'+6*m.streak+'%',32);
+  if(skill){
+   if(b.Z<0)recover(f,.06);
+   if(t.chain)lightning(f,first);
+  }else if(m.finisher){
+   if(t.spark)p.cd=Math.max(0,p.cd-18);
+   if(t.blast){
+    effect(f,first,R.elements[0].color,'追爆',85);
+    for(const e of f.mobs)if(dist(first,e)<=85+e.r)bonusHit(f,e,.6);
+   }
+  }
+ }
+ // Check the swept circle over this tick, in order of entry along the ray.
+ // A piercing shot keeps its own hit list and crit even after the caster rolls.
+ function advanceBolts(f){
+  f.bolts=f.bolts.filter(q=>{
+   const m=q.move,step=Math.min(q.left,q.speed),contacts=[];
+   for(const e of f.mobs){
+    if(e.hp<=0||q.touched.includes(e))continue;
+    const x=e.x-q.x,y=e.y-q.y,along=x*q.dx+y*q.dy,across=x*q.dy-y*q.dx;
+    const chord2=(e.r+m.radius)**2-across**2;
+    if(chord2<0)continue;
+    const span=Math.sqrt(chord2);
+    if(along+span>=0&&along-span<=step)contacts.push({e,entry:Math.max(0,along-span)});
+   }
+   contacts.sort((a,b)=>a.entry-b.entry);
+   for(const {e} of contacts){
+    if(e.hp<=0)continue;
+    strike(f,m,[e],Math.atan2(q.dy,q.dx));q.touched.push(e);
+    effect(f,e,R.elements[m.main]?.color||R.normal[1].color,'',m.finisher?24:15);
+    if(!m.finisher)return false;
+   }
+   q.x+=q.dx*step;q.y+=q.dy*step;q.left-=step;
+   return q.left>0;
+  });
  }
  function act(f,input){
-  const p=f.p,b=p.b,{dx=0,dy=0}=input;
-  for(const k of ['cd','dodge','inv','safe','charge','chain','flask'])if(p[k]>0)p[k]--;
+  const p=f.p,b=p.b,t=b.traits,{dx=0,dy=0}=input;
+  for(const k of ['swapCd','radiance','cd','dodge','inv','safe','charge','chain','flask','quick'])if(p[k]>0)p[k]--;
+  if(t.regen&&f.t%180===0)recover(f,.02);
+  slide(p);
+  if(p.stun){p.stun--;return}
+  if(input.swap&&b.sub>=0&&!p.swapCd){
+   [b.main,b.sub]=[b.sub,b.main];b.element=b.main;
+   b.paired=f.a.picks[b.main^1]>0;p.swapCd=b.swapFrames;
+   f.events.push('swap');effect(f,p,R.elements[b.main].color,'',55);
+  }
   if(!p.chain)p.combo=0;
-  const nearest=f.mobs.reduce((a,e)=>dist(e,p)<dist(a,p)?e:a),a=aim(p,nearest);
-  if(input.roll&&p.dodge===0&&(!p.action||(p.action.kind==='light'&&p.action.age>=p.action.start+3))){
-   p.action={kind:'roll',age:0,end:18,angle:dx||dy?dir(dx,dy):a+Math.PI};
-   p.inv=12;p.dodge=45;p.combo=0;f.dodges++;
+  if(!p.dodge)p.second=false;
+  const nearest=f.mobs.reduce((a,e)=>dist(a,p)<dist(e,p)?a:e),a=aim(p,nearest);
+  if(input.roll&&(p.dodge===0||p.second)&&(!p.action||(p.action.kind==='light'&&p.action.age>=p.action.start+3))){
+   p.second=!!t.double&&p.dodge===0;
+   const resume=b.main===3&&p.combo&&p.lastLight?.hit?p.combo:0;
+   p.action={kind:'roll',age:0,end:18,resume,angle:dx||dy?dir(dx,dy):a+Math.PI};
+   p.inv=12;p.dodge=t.agile?36:45;p.combo=0;p.perfectRoll=false;f.dodges++;
   }
   if(!p.action){
    if(input.heal&&p.vials>0&&p.hp<b.hp&&!p.flask){
-    p.hp=Math.min(b.hp,p.hp+Math.floor(b.hp*S.heal/100)+Math.floor(b.stats[5]/2));
+    p.hp=Math.min(b.hp,p.hp+Math.floor(b.hp*S.heal/100)+Math.floor(b.stats[5]/2)+(t.potion?Math.floor(b.hp*.15):0));
     p.flask=90;p.vials--;f.heals++;f.events.push('heal');
    }else if(input.skill&&!p.cd){
-    p.a=a;p.action={...b.skill,kind:'skill',age:0,boost:p.charge>0};
+    p.a=a;p.action={...b.skill,element:b.element,paired:b.paired,main:b.main,kind:'skill',age:0,boost:p.charge>0};
     p.charge=0;p.cd=b.skill.cd;f.skills++;p.combo=0;
    }else if(input.attack){
-    const [start,end,range,angle,power]=R.normal[p.combo];
-    p.a=a;p.action={kind:'light',age:0,start,end,range,angle,power};
-    p.combo=(p.combo+1)%3;p.chain=end+22;f.attacks++;
+    const m=normal(p.job,b,p.combo,p.quick>0);
+    m.main=b.main;
+    m.streak=m.index&&p.lastLight?.hit?p.lastLight.streak+1:0;
+    if(m.main===0)m.power=Math.round(m.power*(100+6*m.streak)/100);
+    if(b.light&&isLight(m.main)){
+     if(m.streak){
+      m.start-=A.haste[b.light];m.end-=2*A.haste[b.light];f.events.push('haste');
+     }
+     if(p.radiance){
+      m.power=Math.round(m.power*(100+A.radiance[b.light])/100);
+      p.radiance=0;f.events.push('radiance');effect(f,p,'#ffe099','光撃',35);
+     }
+    }
+    p.lastLight=m;
+    if(m.fast)p.quick=0;
+    p.a=a;p.action=m;
+    p.combo=m.finisher?0:p.combo+1;p.chain=m.end+22;f.attacks++;
    }else if(dx||dy){p.a=dir(dx,dy);walk(p,p.a,b.speed/60)}
   }
   const m=p.action;
@@ -272,76 +777,962 @@ function makeOrigin(R){
   if(m.kind==='roll'){
    if(m.age<12)walk(p,m.angle,(b.D<0?130:102)/12);
   }else{
-   if(dx||dy)walk(p,dir(dx,dy),b.speed*0.36/60);
+   const style=R.normal[p.job];
+   if(dx||dy)walk(p,dir(dx,dy),b.speed*(m.kind==='light'?style.move:.36)/60);
+   if(m.radius&&m.age<=m.start)p.a=aim(p,nearest);
    if(m.age===m.start){
-    let hit=false;
-    for(const e of f.mobs)if(cone(p,e,m.range,m.angle)){
-     e.hp-=value(p,e,m);e.flash=7;hit=true;
-    }
-    if(hit){
-     f.events.push(m.kind);
-     if(m.kind==='skill'&&b.Z<0)p.hp=Math.min(b.hp,p.hp+Math.floor(b.hp*0.06));
-    }
+    if(m.radius){
+     f.bolts.push({x:p.x,y:p.y,dx:Math.cos(p.a),dy:Math.sin(p.a),
+      speed:style.speed,left:m.range,move:m,touched:[]});
+    }else strike(f,m,f.mobs.filter(e=>cone(p,e,m.range,m.angle)));
    }
   }
-  m.age++;if(m.age>=m.end)p.action=null;
+  m.age++;
+  if(m.age>=m.end){
+   if(t.quick&&m.kind==='roll')p.quick=25;
+   if(m.resume){
+    p.combo=m.resume;p.chain=25;
+    effect(f,p,R.elements[3].color,'継ぎ風',28);
+   }
+   p.action=null;
+  }
  }
  function enemy(f,e){
   const p=f.p;if(e.flash>0)e.flash--;
+  if(e.steady)e.steady--;
+  const sliding=slide(e);
+  const stunned=e.stun>0;
+  if(stunned)e.stun--;
+  if(e.frozen>0){e.frozen--;return}
+  const slowed=e.slow>0;
+  if(slowed)e.slow--;
+  if(sliding||stunned)return;
   if(e.mode==='walk'){
    if(e.phase===1&&e.phase2&&e.hp*2<=e.max){e.phase=2;e.move=0;f.events.push('phase')}
    const k=nextMove(e),[,shape,r]=R.attacks[k];
    const range=shape==='ring'?260:shape==='line'?r*0.8:r*0.80;
    e.a=aim(e,p);
-   if(dist(e,p)>range){walk(e,e.a,e.speed/60);return}
+   if(dist(e,p)>range){walk(e,e.a,e.speed*(slowed ? 0.7 : 1)/60);return}
    e.keyMove=k;e.mode='warn';e.timer=R.attacks[k][5];f.events.push('warn');return;
   }
   if(--e.timer>0)return;
   if(e.mode==='recover'){e.mode='walk';return}
-  const m=R.attacks[e.keyMove];e.mode='recover';e.timer=m[6];e.move++;
+  const m=R.attacks[e.keyMove];e.mode='recover';e.timer=m[6];e.move++;e.interrupted=false;
   if(!inside(e,p))return;
   if(p.inv){
-   if(p.inv>=7){p.charge=240;f.perfect++;f.events.push('perfect')}
+   if(p.inv>=7){
+    if(p.b.traits.flow&&!p.perfectRoll)recover(f,.03);
+    if(p.b.light&&isLight(p.b.main))p.radiance=240;
+    p.perfectRoll=true;p.charge=240;f.perfect++;f.events.push('perfect');
+   }
   }else if(!p.safe){
-   const raw=incoming(p,m[7]),reduce=p.b.D>0&&p.action?.kind==='light'?0.65:1;
-   p.hp=Math.max(0,p.hp-Math.floor(raw*reduce));p.safe=30;f.hits++;f.events.push('hit');
+   const t=p.b.traits,raw=incoming(p,m[7]);
+   let reduce=1;
+   if(p.b.D>0&&p.action?.kind==='light')reduce=.65;
+   if(t.brace&&p.action?.kind==='skill'){reduce=.75;f.events.push('brace')}
+   if(p.action?.main===2){
+    const prevented=Math.floor(raw*reduce)-Math.floor(raw*reduce*.90);
+    f.blocked+=prevented;reduce*=.90;
+    effect(f,p,R.elements[2].color,'岩鎧 '+prevented,34);
+   }
+   const damage=Math.min(p.hp,Math.floor(raw*reduce)),rank=p.b.dark;
+   if(rank&&!isLight(p.b.main)){
+    p.shadow=Math.min(A.capacity[rank],p.shadow+Math.floor(damage*A.store[rank]/100));
+   }
+   p.hp-=damage;p.safe=t.poise?48:30;f.hits++;f.events.push('hit');
+   if(p.hp>0)hitHero(f,e);
+   if(t.counter){bonusHit(f,e,.8);effect(f,e,R.elements[2].color,'反撃',24,p)}
   }
  }
  function tick(f,input={}){
   if(f.status!=='play')return;
-  f.events=[];f.t++;
+  f.events=[];f.lightHit=null;f.t++;
+  f.effects=f.effects.filter(v=>--v.time>0);
   act(f,input);
+  if(f.bolts.length)advanceBolts(f);
   f.mobs=f.mobs.filter(e=>e.hp>0);
-  if(!f.mobs.length){f.status='win';return}
+  if(!f.mobs.length){
+   if(!nextWave(f))f.status='win';
+   else if(f.t>=S.limit)f.status='timeout';
+   return;
+  }
   for(const e of f.mobs){enemy(f,e);if(pDead(f))break}
-  if(pDead(f))f.status='down';else if(f.t>=S.limit)f.status='timeout';
+  f.mobs=f.mobs.filter(e=>e.hp>0);
+  if(pDead(f))f.status='down';
+  else if(!f.mobs.length&&!nextWave(f))f.status='win';
+  else if(f.t>=S.limit)f.status='timeout';
  }
  const pDead=f=>f.p.hp<=0;
- return {build,refresh,room,make,pick,left,allowedGear,equip,fluxPending,reserve,flux,rest,routes,start,finish,tick,inside,dist,aim,value,incoming};
+ return {received,dealt,next,isLight,growth,available,setSlot,build,normal,refresh,room,make,pick,left,allowedGear,equip,barOpen,reserve,drink,rest,routes,start,finish,tick,inside,dist,aim,hitElement,value,incoming};
 }
 if(typeof module!=='undefined')module.exports=makeOrigin;
 
 'use strict';
+// Browser and Node. Actions, storage namespace and the game loop belong to the caller.
+const TdrInput=(()=>{
+ const layouts={
+  xbox:['A','B','X','Y','LB','RB','LT','RT','Back','Start','LS','RS'],
+  ps:['×','○','□','△','L1','R1','L2','R2','Share','Options','L3','R3'],
+  switch:['B','A','Y','X','L','R','ZL','ZR','−','＋','L','R']
+ };
+ function layout(name,id=''){
+  if(Object.hasOwn(layouts,name))return name;
+  if(/dualshock|dualsense|playstation|054c|sony/i.test(id))return 'ps';
+  return /nintendo|switch|057e|joy-con/i.test(id)?'switch':'xbox';
+ }
+ function label(style,i){
+  return layouts[style]?.[i]??['↑','↓','←','→','Home'][i-12]??'#'+i;
+ }
+ function keyLabel(code){
+  return code.replace(/^(Key|Digit|Arrow)/,'').replace('Escape','Esc').replace('Numpad','Num');
+ }
+ function swap(map,action,value){
+  const other=Object.keys(map).find(k=>map[k]===value);
+  if(other)map[other]=map[action];
+  map[action]=value;
+  return other===action?null:other;
+ }
+ function preferences(name,defaults,validate){
+  const state=structuredClone(defaults);
+  let saved=true;
+  try{
+   const raw=JSON.parse(localStorage.getItem(name)||'{}');
+   for(const k of Object.keys(defaults)){
+    if(Object.hasOwn(raw,k)&&validate(k,raw[k]))state[k]=raw[k];
+   }
+  }catch{saved=false}
+  function save(){
+   try{localStorage.setItem(name,JSON.stringify(state));saved=true}catch{saved=false}
+   return saved;
+  }
+  return {state,save,get saved(){return saved},reset(){Object.assign(state,structuredClone(defaults));save()}};
+ }
+ function stick(axes,dead){
+  const x=axes[0]||0,y=axes[1]||0;
+  const r=Math.hypot(x,y);
+  if(r<=dead)return [0,0];
+  const scale=Math.min(1,(r-dead)/(1-dead))/r;
+  return [x*scale,y*scale];
+ }
+ function reader(getPads=()=>navigator.getGamepads()){
+  let prior=new Set(),blocked=new Set(),device='',direction='',repeatAt=0,waitStick=false;
+  function clear(){
+   blocked=new Set(prior);
+   waitStick=true;direction='';repeatAt=0;
+  }
+  function poll(now,dead=.2){
+   let pad,unavailable=false;
+   try{pad=Array.from(getPads()).find(p=>p&&p.connected!==false)}
+   catch{unavailable=true}
+   const id=pad?pad.index+':'+pad.id:'',changed=id!==device;
+   const lost=!!device&&changed;
+   device=id;
+   const raw=new Set();
+   pad?.buttons.forEach((b,i)=>{if(b.pressed||b.value>.5)raw.add(i)});
+   const axes=pad?.axes||[];
+   const [x,y]=stick(axes,dead);
+   if(changed){prior=raw;clear()}
+   for(const i of blocked)if(!raw.has(i))blocked.delete(i);
+   const held=new Set([...raw].filter(i=>!blocked.has(i)));
+   const down=new Set([...held].filter(i=>!prior.has(i)));
+   prior=raw;
+   if(!x&&!y)waitStick=false;
+   let dx=+held.has(15)-held.has(14),dy=+held.has(13)-held.has(12);
+   if(!dx&&!dy&&!waitStick){dx=x;dy=y}
+   const dir=Math.max(Math.abs(dx),Math.abs(dy))<.46?'':Math.abs(dx)>Math.abs(dy)?
+     (dx<0?'left':'right'):(dy<0?'up':'down');
+   const nav=dir&&(dir!==direction||now>=repeatAt)?dir:'';
+   if(nav)repeatAt=now+(dir===direction?135:385);
+   direction=dir;
+   return {pad,raw,axes,held,down,dx,dy,nav,lost,changed,unavailable};
+  }
+  return {clear,poll};
+ }
+ return {preferences,reader,stick,layout,label,keyLabel,swap};
+})();
+if(typeof module==='object'&&module.exports)module.exports=TdrInput;
+
+'use strict';
+// Two independent buses. Use the audio clock for short, overlapping bell notes.
+function originSound(options){
+ let context,se,music,next=0,index=0;
+ const line=[50,57,62,65,64,57,60,57,46,53,60,62,57,53,52,45];
+ function sync(){
+  if(!context)return;
+  const t=context.currentTime;
+  se.gain.setTargetAtTime(options.mute?0:options.se/100,t,.012);
+  music.gain.setTargetAtTime(options.mute?0:options.bgm/100,t,.025);
+ }
+ function unlock(){
+  if(options.mute||!window.AudioContext)return;
+  if(!context){
+   try{context=new AudioContext()}catch{return}
+   se=context.createGain();music=context.createGain();
+   for(const out of [se,music]){out.gain.value=0;out.connect(context.destination)}
+   sync();
+  }
+  if(context.state==='suspended')context.resume().catch(()=>{});
+ }
+ function note(out,t,hz,duration,level,slide=1){
+  const osc=context.createOscillator(),gain=context.createGain();
+  osc.type=out===se?'triangle':'sine';
+  osc.frequency.setValueAtTime(hz,t);
+  osc.frequency.exponentialRampToValueAtTime(hz*slide,t+duration*.48);
+  gain.gain.setValueAtTime(.0001,t);
+  gain.gain.linearRampToValueAtTime(level,t+(out===se?.005:.045));
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  osc.connect(gain).connect(out);osc.start(t);osc.stop(t+duration+.01);
+ }
+ function tick(){
+  if(options.mute||!options.bgm||context?.state!=='running'||document.hidden)return;
+  const t=context.currentTime;
+  if(next>t+.08)return;
+  next=Math.max(t,next);
+  const hz=440*Math.pow(2,(line[index]-69)/12);
+  note(music,next,hz*2,2.4,.055);
+  note(music,next,hz*4.01,1.2,.012);
+  if(index%4===0)note(music,next,hz/2,3.5,.06);
+  index=(index+1)%line.length;next+=.75;
+ }
+ function beep(k){
+  if(options.mute||!options.se||context?.state!=='running')return;
+  const hz={ok:390,warn:145,hit:78,skill:280,perfect:660,heal:520,phase:98,win:490,light:166}[k];
+  if(hz)note(se,context.currentTime,hz,.25,.07,k==='hit'?.4:1.2);
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)context?.suspend().catch(()=>{});
+  else if(context)unlock();
+ });
+ return {sync,unlock,tick,beep,get active(){return context?.state==='running'}};
+}
+
+'use strict';
+// Origin's action names and menu conventions. Shared sampling/storage live in shared/controls.js.
+function originControls(){
+ const names={attack:'通常攻撃',roll:'回避',alt:'回避（補助）',skill:'職技',heal:'回復薬',swap:'属性切替',up:'上へ移動',down:'下へ移動',left:'左へ移動',right:'右へ移動'};
+ const defaults={
+  camera:'quarter',mode:'auto',style:'auto',confirm:'bottom',dead:20,attackMode:'hold',
+  mute:true,bgm:35,se:70,shake:false,numbers:true,
+  keys:{attack:'KeyJ',roll:'KeyK',alt:'Space',skill:'KeyL',heal:'KeyU',swap:'KeyQ',up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD'},
+  buttons:{attack:2,roll:0,alt:5,skill:3,heal:1,swap:4}
+ };
+ const validKey=v=>typeof v==='string'&&/^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|Space|Shift(Left|Right)|Comma|Period|Slash|Semicolon|Quote|Bracket(Left|Right)|Minus|Equal|Backslash)$/.test(v);
+ const validButton=v=>[0,1,2,3,4,5,6,7,10,11].includes(v);
+ const store=TdrInput.preferences('tdr.origin.controls.v1',defaults,(k,v)=>{
+  if(k==='keys'||k==='buttons'){
+   const actions=Object.keys(defaults[k]);
+   // Fill the new action without disturbing v0.13 bindings, even if LB/Q was taken.
+   if(v&&typeof v==='object'&&!Object.hasOwn(v,'swap')&&Object.keys(v).length===actions.length-1){
+    const choices=k==='keys'?['KeyQ','KeyE','KeyI','KeyR','KeyF','KeyO','KeyZ','KeyT','KeyP','KeyB']:[4,6,7,10,11,5];
+    v.swap=choices.find(x=>!Object.values(v).includes(x));
+   }
+   return v&&typeof v==='object'&&Object.keys(v).length===actions.length&&
+    new Set(Object.values(v)).size===actions.length&&actions.every(a=>(k==='keys'?validKey:validButton)(v[a]));
+  }
+  if(typeof defaults[k]==='number')return Number.isInteger(v)&&v>=0&&v<=(k==='dead'?60:100);
+  if(typeof defaults[k]==='boolean')return typeof v==='boolean';
+  return [...$(k).options].some(o=>o.value===v);
+ });
+ const opt=store.state,sound=originSound(opt),reader=TdrInput.reader();
+ const keys=new Set(),press=new Set(),padPress=new Set(),dialog=$('settings');
+ const tabs=[...$('sections').children].map(b=>b.dataset.section);
+ let sample=reader.poll(0,opt.dead/100),source='key',tab='general',capture=null,resetting=false;
+ let cursor=null,testAt=null,testHold=null,lastHints='',ready=false,previousFocus;
+ if(sample.pad)source='pad';
+ const padLabel=i=>TdrInput.label(TdrInput.layout(opt.style,sample.pad?.id),i);
+ const ok=()=>opt.confirm==='right'?1:0,back=()=>1-ok();
+ const usePad=()=>!!sample.pad&&(opt.mode==='pad'||(opt.mode==='auto'&&source==='pad'));
+ const label=a=>usePad()?padLabel(opt.buttons[a]):TdrInput.keyLabel(opt.keys[a]);
+ const stopLabel=()=>usePad()?padLabel(9):'Esc';
+ function clear(){
+  keys.clear();press.clear();padPress.clear();reader.clear();
+  sample.held.clear();sample.down.clear();sample.dx=sample.dy=0;
+ }
+ function highlight(node){
+  cursor?.classList.remove('pad-focus');
+  cursor=node;
+  if(!node)return;
+  node.classList.add('pad-focus');
+  node.focus({preventScroll:true});
+  node.scrollIntoView({block:'nearest'});
+ }
+ function status(){
+  const pad=sample.pad;
+  $('signal').textContent=pad?'● 接続中':sample.unavailable?'取得不可':'○ 未接続';
+  $('padName').textContent=pad?.id||(sample.unavailable?'ブラウザのゲームパッド許可を確認':'接続後、ボタンを押してください');
+  $('padName').title=$('padName').textContent;
+  $('mapping').textContent=pad?(pad.mapping==='standard'?'Standard':'非標準'):'';
+  $('device').textContent=pad?'● '+({xbox:'Xbox',ps:'PS',switch:'Switch'})[TdrInput.layout(opt.style,pad.id)]+' 配置':'';
+  $('padGuide').textContent=(pad&&pad.mapping!=='standard'?'非標準の配列です。入力テストで位置を確認してください。':'F310 は背面を X にしてから接続。')+
+   '　'+padLabel(ok())+' で決定、'+padLabel(back())+' で戻る。'+padLabel(9)+' で一時停止。ゲームパッド専用時も、未接続ならキーボードで操作できます。';
+  $('saveState').textContent=store.saved?'設定は自動保存':'保存不可・今回のみ';
+  $('soundInfo').textContent=opt.mute?'消音を解除すると、鐘の伴奏と効果音が流れます。':sound.active?'音量は変更するとすぐ反映されます。':'音が出ない場合は画面をクリックするか、キーを押してください。';
+  $('full').textContent=document.fullscreenElement?'全画面を終了':'全画面にする';
+ }
+ function cancelReset(){
+  resetting=false;$('resetAll').textContent='初期設定に戻す';
+ }
+ function hint(note=''){
+  $('optionHint').textContent=note||(tab==='test'?padLabel(4)+' / '+padLabel(5)+' 長押しでタブ移動':
+   padLabel(4)+' / '+padLabel(5)+' でタブ移動　↑↓ 選択　← → 変更　'+padLabel(back())+' 戻る');
+ }
+ function refresh(){
+  for(const key of Object.keys(defaults)){
+   const el=$(key);
+   if(!el)continue;
+   if(el.type==='checkbox')el.checked=opt[key];
+   else el.value=opt[key];
+   if(el.type==='range')el.nextElementSibling.textContent=opt[key]+'%';
+  }
+  for(const b of $('bindings').querySelectorAll('button')){
+   const {action,kind}=b.dataset;
+   b.textContent=kind==='keys'?TdrInput.keyLabel(opt.keys[action]):padLabel(opt.buttons[action]);
+  }
+  status();lastHints='';
+  if(tab==='test')diagram();
+ }
+ function changed(){
+  cancelReset();store.save();sound.sync();sound.unlock();refresh();hint();
+ }
+ function setTab(id){
+  capture=null;testAt=null;$('capture').hidden=true;
+  cancelReset();tab=id;
+  for(const name of tabs)$(name).hidden=name!==id;
+  for(const b of $('sections').children)b.setAttribute('aria-pressed',b.dataset.section===id);
+  $('optionBody').scrollTop=0;
+  clear();refresh();hint();
+  if(source==='pad')highlight($(id).querySelector('input,select,button'));
+ }
+ function open(){
+  if(dialog.open)return;
+  previousFocus=cursor||document.activeElement;
+  if(f)pause(true);
+  highlight(null);dialog.showModal();setTab('general');
+ }
+ function close(){
+  if(capture){cancelBinding();return}
+  if(tab==='test'){setTab('general');return}
+  clear();cancelReset();highlight(null);dialog.close();
+  if(source==='pad')highlight(f?$('resume'):previousFocus?.isConnected&&previousFocus!==document.body?previousFocus:null);
+  lastHints='';
+ }
+ $('settingsKey').onclick=$('pauseOptions').onclick=open;
+ $('closeOptions').onclick=()=>{capture=null;tab='general';close()};
+ dialog.oncancel=e=>{e.preventDefault();close()};
+ $('endTest').onclick=()=>setTab('general');
+ for(const b of $('sections').children)b.onclick=()=>setTab(b.dataset.section);
+ for(const el of dialog.querySelectorAll('select,input')){
+  el.oninput=()=>{
+   opt[el.id]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;
+   changed();
+   if(['mute','se'].includes(el.id))sound.beep('ok');
+  };
+ }
+ $('full').onclick=async()=>{
+  try{
+   if(document.fullscreenElement)await document.exitFullscreen();
+   else await document.documentElement.requestFullscreen();
+  }catch{hint('ブラウザの制限があります。クリック、または F11 で切り替えてください。')}
+ };
+ document.addEventListener('fullscreenchange',status);
+ $('resetAll').onclick=()=>{
+  if(!resetting){resetting=true;$('resetAll').textContent='初期化を確定';hint('もう一度押すと設定と配置を初期化します。');return}
+  store.reset();changed();hint('設定と配置を初期化しました。');
+ };
+ $('resetKeys').onclick=()=>{
+  opt.keys={...defaults.keys};opt.buttons={...defaults.buttons};changed();hint('配置を初期化しました。');
+ };
+ $('bindings').innerHTML='<strong>戦闘操作</strong><strong>キーボード</strong><strong>パッド</strong>'+
+  Object.keys(names).map(a=>'<b>'+names[a]+'</b>'+['keys','buttons'].map(k=>Object.hasOwn(opt[k],a)?
+   '<button data-action="'+a+'" data-kind="'+k+'" aria-label="'+names[a]+(k==='keys'?'のキー':'のボタン')+'"></button>':'<span class="fine">固定</span>').join('')).join('');
+ for(const b of $('bindings').querySelectorAll('button'))b.onclick=()=>{
+  cancelReset();capture=b;clear();
+  $('layout').hidden=true;$('capture').hidden=false;
+  $('waiting').textContent=names[b.dataset.action]+' の'+(b.dataset.kind==='keys'?'キー':'ボタン')+'を押してください';
+  $('captureNote').textContent=b.dataset.kind==='keys'?'英数字・記号・Shift・Space が使えます。':'前面4ボタン、肩・トリガー、左右スティック押し込みが使えます。';
+  highlight($('cancelCapture'));hint('Esc または '+padLabel(9)+' でキャンセル');
+ };
+ function cancelBinding(){
+  const old=capture;capture=null;clear();
+  $('layout').hidden=false;$('capture').hidden=true;highlight(old);hint();
+ }
+ $('cancelCapture').onclick=cancelBinding;
+ function bind(kind,value){
+  if(kind!==capture.dataset.kind||!(kind==='keys'?validKey:validButton)(value)){
+   hint('この入力は割り当てできません。Esc または '+padLabel(9)+' で中止');return;
+  }
+  const action=capture.dataset.action,other=TdrInput.swap(opt[kind],action,value);
+  cancelBinding();changed();hint(names[action]+(other?'と'+names[other]+'を入れ替えました。':'を変更しました。'));
+ }
+ function diagram(){
+  const coords=[[442,117],[478,82],[406,82],[442,47],[187,40],[367,40],[187,13],[367,13],
+   [234,92],[320,92],[112,90],[354,170],[185,130],[185,192],[154,161],[216,161],[277,66]];
+  const keys=coords.map(([cx,cy],i)=>{
+   const bar=[4,5,6,7,8,9,16].includes(i);
+   const shape=bar?'<rect x="-32" y="-12" width="64" height="24" rx="8"/>':'<circle r="'+(i===10||i===11?21:16)+'"/>';
+   return '<g data-light="'+i+'" transform="translate('+cx+' '+cy+')" fill="#14343e" stroke="#75afa8">'+shape+
+    '<text stroke="none" y="4">'+padLabel(i)+'</text></g>';
+  }).join('');
+  $('diagram').innerHTML='<svg viewBox="0 0 554 258" role="img" aria-label="左右スティックとボタンの入力状態">'+
+   '<path d="M84 22 Q94 10 128 20 L211 49 H343 L426 20 Q460 10 470 22 Q520 88 528 213 Q531 266 481 246 L395 204 H159 L73 246 Q23 266 26 213 Q34 88 84 22Z" fill="#0a1b25" stroke="#558488" stroke-width="2"/>'+
+   [112,354].map((x,i)=>'<g transform="translate('+x+' '+(i?170:90)+')"><circle r="39" stroke="#608f94" fill="#06171e"/><circle r="'+(opt.dead*.39)+'" stroke="#ebc687" stroke-dasharray="2 3" fill="none"/></g>').join('')+
+   '<path d="M277 122l12 12-12 12-12-12Z" fill="none" stroke="#e9c182" stroke-width="2"/>'+keys+'</svg>';
+  $('testInfo').textContent='金の点線はスティックの遊び。'+padLabel(9)+' を約1秒長押し、または Esc で終了します。';
+ }
+ function testInput(now){
+  const {axes,raw,held}=sample;
+  for(const g of $('diagram').querySelectorAll('[data-light]')){
+   const i=+g.dataset.light;
+   g.classList.toggle('lit',raw.has(i));
+   if(i===10||i===11){
+    const a=i===10?0:2;
+    g.setAttribute('transform','translate('+((i===10?112:354)+(axes[a]||0)*32)+' '+((i===10?90:170)+(axes[a+1]||0)*32)+')');
+   }
+  }
+  $('readout').textContent='左 '+[0,1,2,3].map(i=>(i===2?'　右 ':'')+(axes[i]||0).toFixed(2)).join('　')+'　／　'+([...raw].map(padLabel).join(' + ')||'—');
+  const next=[9,4,5].find(i=>held.has(i));
+  if(next!==testHold){testHold=next;testAt=now}
+  if(next!==undefined&&now-(testAt??=now)>800)setTab(next===4?'layout':next===5?'media':'general');
+ }
+ function choices(){
+  if(dialog.open)return [...$(tab).querySelectorAll('select,input,button'),$('resetAll'),$('closeOptions')];
+  if(!$('clearSheet').hidden)return $('proceed').disabled?[]:[$('proceed')];
+  if(f)return [$('resume'),$('pauseOptions')];
+  return [...$('view').querySelectorAll('select,button:enabled:not(.pick button),summary,.pick')];
+ }
+ function current(list){
+  const focused=list.find(x=>x===cursor||x===document.activeElement);
+  return focused||list.find(x=>x.matches('.primary,.pick'))||list[0];
+ }
+ function step(el,sign){
+  if(el.matches('.pick'))el.querySelector(sign===1?'[data-pick]':'[data-minus]').click();
+  else if(el.matches('select')){
+   el.selectedIndex=(el.selectedIndex+sign+el.options.length)%el.options.length;
+   el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));
+  }else if(el.type==='range'){
+   if(sign===1)el.stepUp();else el.stepDown();
+   el.dispatchEvent(new Event('input'));
+  }else if(el.type==='checkbox')el.click();
+  else return false;
+  return true;
+ }
+ function menu(nav,down){
+  if(dialog.open){
+   if(down.has(back())||down.has(9)){close();return}
+   if(down.has(4)||down.has(5)){
+    setTab(tabs[(tabs.indexOf(tab)+(down.has(5)?1:-1)+tabs.length)%tabs.length]);return;
+   }
+  }else if(down.has(9)){
+   if(f)pause(false);else open();
+   return;
+  }
+  const list=choices();
+  if(!list.length)return;
+  const el=current(list);
+  highlight(el);
+  if(nav){
+   const sign=['up','left'].includes(nav)?-1:1;
+   if((nav==='left'||nav==='right')&&step(el,sign))return;
+   highlight(list[(list.indexOf(el)+sign+list.length)%list.length]);
+  }else if(down.has(ok())){
+   if(el.matches('.pick')&&!$('apply').disabled)highlight($('apply'));
+   else if(!step(el,1)){
+    el.click();
+    if(el.matches('summary')&&el.parentElement.open)el.parentElement.scrollIntoView({block:'nearest'});
+   }
+  }else if(down.has(back())){
+   if(el.matches('.pick'))step(el,-1);
+   else if(f)pause(false);
+   else if(el.matches('summary')&&el.parentElement.open)el.click();
+   else if($('leaveBar'))$('leaveBar').click();
+   else if($('change'))$('change').click();
+   else highlight(list.find(x=>x.matches('.primary,.pick'))||list[0]);
+  }
+ }
+ function hints(){
+  const pad=usePad(),activePad=source==='pad'&&sample.pad;
+  const cleared=!$('clearSheet').hidden;
+  const sig=[cleared,pad,!!activePad,!!f,paused,!!$('apply'),opt.attackMode].join();
+  if(lastHints===sig)return;
+  lastHints=sig;
+  const kbd=(button,action)=>'<span><kbd>'+button+'</kbd> '+action+'</span>';
+  const move=pad?'左スティック / 十字キー':['up','left','down','right'].map(k=>label(k)).join('')+' / 矢印';
+  const combat=kbd(move,'移動')+kbd(label('attack'),opt.attackMode==='hold'?'連撃・長押し可':'攻撃・単押し')+
+   kbd(label('roll')+' / '+label('alt'),'回避')+kbd(label('skill'),'職技')+kbd(label('heal'),'薬')+kbd(label('swap'),'属性切替')+kbd(stopLabel(),'停止');
+  const nav=kbd('↑↓','選択')+kbd('← →',$('apply')?'配分を減らす・増やす':'変更')+
+   kbd(padLabel(ok()),'決定')+kbd(padLabel(back()),$('apply')?'1点戻す':'戻る')+kbd(padLabel(9),f?'再開':'設定')+kbd('右スティック','スクロール');
+  $('hints').innerHTML=cleared?kbd(activePad?padLabel(ok()):'Enter','次へ'):(!f||paused)&&activePad?nav:combat;
+  $('pauseKey').textContent=(paused?'再開 ':'一時停止 ')+stopLabel();
+  if($('swapKey'))$('swapKey').textContent=label('swap');
+  if(f&&!paused){updateTip();paint()}
+ }
+ function poll(now){
+  sample=reader.poll(now,opt.dead/100);
+  const {pad,changed:attached,lost,down,dx,dy,nav,axes}=sample;
+  if(attached||lost){
+   source=pad?'pad':'key';
+   if(lost){
+    if(f){pause(true,'ゲームパッドの接続が切れました')}
+    if(capture)cancelBinding();
+   }
+   refresh();
+  }
+  sound.tick();
+  if(document.hidden||!ready){clear();return}
+  if(down.size||dx||dy)source='pad';
+  if(dialog.open&&capture){
+   if(down.has(9))cancelBinding();
+   else if(down.size)bind('buttons',[...down][0]);
+  }else if(dialog.open&&tab==='test')testInput(now);
+  else if(dialog.open||!f||paused){
+   if(pad&&Math.abs(axes[3])>.4)(dialog.open?$('optionBody'):window).scrollBy(0,axes[3]*12);
+   if(nav||down.size)menu(nav,down);
+
+  }else if(opt.mode!=='key'){
+   if(down.has(9))pause(true);
+   else for(const i of down)padPress.add(i);
+  }
+  if(!dialog.open&&(!f||paused)&&pad&&source==='pad'&&(!cursor?.isConnected||cursor.closest('[hidden]'))){
+   highlight(current(choices()));
+  }
+  hints();
+ }
+ function read(){
+  const key=opt.mode!=='pad'||!sample.pad,pad=opt.mode!=='key';
+  const push=a=>key&&press.has(opt.keys[a])||pad&&padPress.has(opt.buttons[a]);
+  const axis=(a,arrow)=>Number(key&&(keys.has(opt.keys[a])||keys.has(arrow)));
+  let dx=axis('right','ArrowRight')-axis('left','ArrowLeft'),dy=axis('down','ArrowDown')-axis('up','ArrowUp');
+  if(!dx&&!dy&&pad){dx=sample.dx;dy=sample.dy}
+  const hold=opt.attackMode==='hold'&&(key&&keys.has(opt.keys.attack)||pad&&sample.held.has(opt.buttons.attack));
+  const input={dx,dy,attack:push('attack')||hold,roll:push('roll')||push('alt'),skill:push('skill'),heal:push('heal'),swap:push('swap')};
+  press.clear();padPress.clear();
+  return input;
+ }
+ addEventListener('pointerdown',()=>{highlight(null);sound.unlock()});
+ addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  sound.unlock();
+  if(dialog.open&&capture){
+   e.preventDefault();
+   if(!e.repeat){if(e.code==='Escape')cancelBinding();else bind('keys',e.code)}
+   return;
+  }
+  source='key';highlight(null);
+  if(dialog.open){
+   if(e.code==='Escape'){e.preventDefault();if(!e.repeat)close()}
+   return;
+  }
+  if(e.code==='Escape'){
+   e.preventDefault();
+   if(!e.repeat){if(f)pause(!paused);else open()}
+   return;
+  }
+  if(!$('clearSheet').hidden&&['Space','Enter'].includes(e.code)){
+   e.preventDefault();if(!e.repeat)$('proceed').click();return;
+  }
+  if(!f||paused)return;
+  if(e.code.startsWith('Arrow')||Object.values(opt.keys).includes(e.code))e.preventDefault();
+  if(!e.repeat){press.add(e.code);keys.add(e.code)}
+ });
+ addEventListener('keyup',e=>keys.delete(e.code));
+ function blur(){ready=false;clear();if(f)pause(true,'画面を離れたため停止中')}
+ addEventListener('blur',blur);
+ addEventListener('focus',()=>{ready=true;clear()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)blur();else ready=true});
+ ready=true;
+ refresh();
+ return {opt,poll,read,clear,label,keys,press,beep:sound.beep,hints};
+}
+
+'use strict';
+// Oblique orthographic view. Only the ground is foreshortened. All ranges stay in world units.
+function makeQuarter(){
+ const sx=438/480,sy=174/270,X=x=>42+sx*x,Y=y=>126+sy*y;
+ const sprites=new Map();
+ let backdrop,room,step=0;
+ const ink='#0b1725',ivory='#fff2c1',gold='#f9bd62',bronze='#93533e',aqua='#67ead6';
+ function surface(w,h){
+  const el=document.createElement('canvas');el.width=w;el.height=h;
+  return el.getContext('2d');
+ }
+ // Integer scanlines keep little silhouettes crisp, even at fractional CSS sizes.
+ function tools(g){
+  const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+  const dot=(x,y,c)=>box(x,y,1,1,c);
+  function line(x,y,u,v,c,w=1){
+   const n=Math.max(1,Math.ceil(Math.max(Math.abs(u-x),Math.abs(v-y))));
+   for(let i=0;i<=n;i++)box(x+(u-x)*i/n,y+(v-y)*i/n,w,w,c);
+  }
+  function poly(c,...p){
+   const ys=p.filter((_,i)=>i%2);
+   for(let y=Math.floor(Math.min(...ys));y<=Math.max(...ys);y++){
+    const xs=[];
+    for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+     const dy=y+.5;
+     if((p[i+1]>dy)!==(p[j+1]>dy))xs.push(p[i]+(dy-p[i+1])*(p[j]-p[i])/(p[j+1]-p[i+1]));
+    }
+    xs.sort((a,b)=>a-b);
+    for(let i=0;i<xs.length;i+=2)box(xs[i],y,Math.round(xs[i+1])-Math.round(xs[i]),1,c);
+   }
+  }
+  function disc(x,y,r,h,c){
+   for(let i=-h;i<=h;i++){
+    const w=Math.round(r*Math.sqrt(1-(i/(h+.25))**2));box(x-w,y+i,2*w+1,1,c);
+   }
+  }
+  function glow(x,y,r,color){
+   const l=g.createRadialGradient(x,y,0,x,y,r);
+   l.addColorStop(0,color);l.addColorStop(1,color.slice(0,7)+'00');box(x-r,y-r,r*2,r*2,l);
+  }
+  return {box,dot,line,poly,disc,glow};
+ }
+ function harbor(id){
+  const g=surface(480,270),{box,dot,line,poly,disc,glow}=tools(g);
+  let seed=id.charCodeAt(0)*997;
+  const rand=n=>{seed=seed*16807%2147483647;return Math.floor(seed*n/2147483647)};
+  const deep='CDE'.includes(id),boss=id==='E',light=boss?'#ffaf80':deep?'#b5ceff':'#b0f5df';
+  const sky=g.createLinearGradient(0,0,0,62);
+  sky.addColorStop(0,boss?'#261b41':'#101d3b');
+  sky.addColorStop(1,boss?'#b66b62':deep?'#5772a3':'#40969d');
+  box(0,0,480,62,sky);
+  const moon=300+rand(94);
+  glow(moon,39,60,light+'77');disc(moon,39,12,12,light);
+  for(let i=0;i<85;i++)box(rand(480),rand(42),1+rand(4),1,'#bee2e559');
+  for(let layer=0;layer<2;layer++){
+   const wall=layer?'#12263b':'#243852',roof=layer?'#0d1e33':'#233653';
+   for(let x=-3;x<480;){
+    const w=10+rand(26),near=x<moon+15&&x+w>moon-15;
+    const y=near?54:(layer?44:30)+rand(12),tip=near?49:y-rand(17)-5;
+    box(x,y,w,59-y,wall);poly(roof,x-3,y,x+w*.6,tip,x+w+2,y);
+    line(x+w*.6,tip,x+w,y,'#668699');
+    for(let u=2;u<w-2;u+=5)for(let j=y+2;j<55;j+=5)if(rand(4)===0)box(x+u,j,2,3,rand(2)?'#ffc475':'#74bbc2');
+    if(rand(3)===0){box(x+3,tip,3,y-tip,roof);box(x+2,tip,5,1,light)}
+    x+=w;
+   }
+  }
+  for(const x of [31,120,275,440]){
+   const y=10+rand(20);
+   box(x-6,y,13,51-y,'#13273b');box(x-4,y+2,2,7,gold);box(x+1,y+2,2,7,gold);
+   poly('#102036',x-10,y,x,y-21,x+10,y);line(x,y-21,x+9,y-1,'#557889');
+   box(x-9,y,19,1,bronze);box(x-7,y+10,15,2,'#315264');
+   for(let j=0;j<64;j++)dot(x+j,y+7+Math.round(10*Math.sin(j/20)),'#081b2c');
+  }
+  box(0,55,480,215,'#082337');
+  for(let i=0;i<3000;i++){
+   const x=rand(480),y=55+rand(215);
+   box(x,y,rand(10)+1,1,x>moon-13&&x<moon+13?light+'77':rand(2)?'#2b6b7f70':'#438d9840');
+  }
+  for(let x=16;x<461;x+=20){
+   box(x,236,19,16+rand(3),'#112334');box(x+1,238,17,8,'#283745');
+   box(x,240,2,10,'#385165');box(x+1,250,16,1,'#517481');
+  }
+  box(18,60,444,179,'#0b1d2b');
+  box(19,61,442,177,'#a18660');box(20,62,440,175,'#455463');
+  g.save();g.beginPath();g.rect(21,63,438,174);g.clip();
+  const stone=boss?['#454158','#3c3b52','#393852','#404057']:deep?
+   ['#344458','#35495e','#35465c','#324256']:['#304d57','#324e58','#35525b','#35515a'];
+  for(let j=-1;j<17;j++)for(let i=-1;i<17;i++){
+   const x=i*32+(j%2)*16,y=63+j*12;
+   poly(stone[rand(4)],x-16,y,x,y-12,x+16,y,x,y+12);
+   line(x-16,y,x,y-12,'#203344');line(x,y-12,x+16,y,'#263a48');
+   line(x-14,y,x,y-11,'#7194a244');
+   for(let k=0;k<14;k++)box(x+rand(18)-9,y+rand(12)-6,1+rand(3),1,'#aac4b414');
+   if(rand(7)===0)line(x,y-10,x+4,y-5,'#23334091');
+  }
+  const vignette=g.createRadialGradient(240,150,36,240,150,230);
+  vignette.addColorStop(0,'#8ec4b018');vignette.addColorStop(1,'#00132680');box(21,63,438,174,vignette);
+  // Compass rose and tide markings inlaid in the paving.
+  g.save();g.translate(240,150);g.scale(1,sy/sx);
+  for(const radius of [19,23,62,65,88,90]){
+   g.beginPath();g.arc(0,0,radius,0,Math.PI*2);g.strokeStyle='#c6b68c73';g.lineWidth=.8;g.stroke();
+  }
+  for(let i=0;i<12;i++){
+   const len=i%3===0?104:i%2?56:74;
+   g.fillStyle='#13293883';g.beginPath();g.moveTo(-8,0);g.lineTo(0,-len);g.lineTo(8,0);g.fill();
+   g.fillStyle='#cfbd8645';g.beginPath();g.moveTo(-8,0);g.lineTo(0,-len);g.lineTo(0,0);g.fill();
+   if(!(i%2)){disc(0,-78,5,5,'#182937');disc(0,-78,3,3,R.elements[[0,2,4,1,3,5][i/2]].color+'bc')}
+   g.rotate(Math.PI/6);
+  }
+  disc(0,0,6,6,'#142739');disc(0,0,3,3,gold);g.restore();
+  for(let i=0;i<3;i++){
+   g.strokeStyle=['#b69f7188','#1a2938','#89aaa880'][i];g.strokeRect(23+i*2,65+i*2,434-i*4,170-i*4);
+  }
+  for(let x=26;x<459;x+=16)for(const y of [67,233])box(x,y,2,2,'#bdac81');
+  for(const x of [22,458])for(const y of [64,236])glow(x,y,52,'#ffad4859');
+  g.restore();
+  for(const y of [65,244])for(const x of [13,467]){
+   box(x-7,y-19,15,22,ink);box(x-5,y-19,10,20,'#62606a');
+   box(x-5,y-15,4,16,'#847263');box(x-8,y-17,17,3,bronze);
+   box(x-8,y-20,17,3,gold);box(x-6,y-34,13,14,ink);
+   poly(ink,x-9,y-34,x,y-43,x+10,y-34);
+   glow(x,y-28,26,'#ffb444bf');box(x-4,y-33,9,11,'#ff9039');box(x-2,y-31,5,8,ivory);
+   box(x,y-34,1,13,bronze);box(x-7,y-34,15,1,gold);
+   for(let j=0;j<5;j++)box(x-4+rand(6),y+4+j*3,rand(6)+4,1,'#da9c5799');
+  }
+  for(const x of [46,93,386,433]){
+   box(x-3,232,7,17,ink);box(x-2,234,3,14,'#876653');box(x-3,236,7,2,gold);
+   if(x===46||x===386)for(let j=0;j<48;j++)box(x+j,238+Math.sin(j*Math.PI/47)*8,1,2,'#977051');
+  }
+  return g.canvas;
+ }
+ function sprite(kind,dir,frame,pose,tint,rank=0){
+  const key=[kind,dir,frame,pose,tint,rank].join('/');
+  let img=sprites.get(key);
+  if(img)return img;
+  const g=surface(104,96),{box,dot,line,poly,disc,glow}=tools(g);
+  g.translate(52,74);
+  const side=dir>=3&&dir<=5,back=dir>=5&&dir<=7;
+  if(side)g.scale(-1,1);
+  const walk=[0,3,0,-3][frame%4],bob=frame%2;
+  if(typeof kind==='number'){
+   const mage=kind===1,blade=kind===0;
+   const coat=['#247c87','#695492','#a64d44'][kind],trim=['#65decb','#d3acff','#ffba64'][kind];
+   const forward=dir===2||dir===6?0:dir===0||dir===4?4:2;
+   if(pose==='roll'){g.translate(0,-11);g.rotate((frame+1)*Math.PI/2.5);g.translate(0,11)}
+   for(const k of [-1,1]){
+    const x=k*3+k*walk,y=k*walk>0?-2:0;
+    box(x-3,y-9,6,10,ink);box(x-2,y-7,4,6,'#744838');box(x-2,y-5,4,2,'#c58650');
+    box(x-2,y-1,6,2,ink);box(x,y-1,3,1,'#8d5b41');
+   }
+   g.translate(pose==='hit'?3:0,bob);
+   const tail=walk?4:0;
+   poly(ink,-6,-22,5,-17,1,-6,-15-tail,-4,-12-tail,-10,-17-tail,-9);
+   poly(coat,-5,-21,2,-15,-1,-8,-13-tail,-6,-9-tail,-12,-14-tail,-11);
+   line(-13-tail,-7,-6,-10,trim);
+   function weapon(){
+    const swing=pose==='cast'?[0,.35,1.12,1.3][frame]:pose==='hit'?[-1.8,-.8,.22,1.1][frame]:pose==='windup'?-1.3:mage?.15:.62;
+    g.save();g.translate(pose==='hit'?10:8,-14);g.rotate(swing+(dir===2?1.75:dir===6?-.45:dir===1||dir===3?.48:0));
+    if(rank>=2)glow(0,mage?-18:-(blade?20:12)-rank,13,tint+'ac');
+    box(-2,-15,5,23,ink);box(-1,-14,2,21,bronze);box(0,-10,1,15,gold);
+    if(mage){
+     disc(0,-18,6,6,ink);disc(0,-18,5,5,gold);disc(0,-18,4,4,coat);
+     poly(tint,0,-26,3,-18,0,-13,-3,-18);line(0,-21,0,-17,ivory);
+    }else{
+     const len=(blade?22:14)+rank;
+     poly(ink,-3,-3,-2,-len,1,-len-5,3,-len+1,3,-3);
+     poly(tint,-2,-4,-1,-len,1,-len-3,2,-len,2,-4);
+     line(1,-len,1,-5,ivory);box(-5,-5,11,3,ink);box(-4,-5,9,2,gold);dot(0,-4,tint);
+    }
+    box(-3,-2,6,5,ink);box(-2,-1,4,3,'#d3955a');g.restore();
+   }
+   if(back)weapon();
+   poly(ink,-7,-21,6,-21,8,-5,-9,-5);
+   poly(coat,-6,-20,5,-20,6,-7,-7,-6);
+   box(-5,-18,10,7,back?coat:'#849299');box(-6,-12,12,3,bronze);box(0,-12,3,2,gold);
+   for(const k of [-1,1]){
+    const x=k*6;
+    disc(x,-17,4,4,ink);disc(x,-18,3,2,blade?'#91b9c5':trim);box(x-2,-19,4,1,ivory);
+    if(k<0){box(x-3,-15,5,6,ink);box(x-2,-14,3,4,bronze);box(x-2,-14,3,1,gold)}
+   }
+   if(!blade&&!mage){
+    const reach=pose==='reverse'?[-12,-5,1,8][frame]:-14;
+    const height=pose==='reverse'?-25+frame*5:-17;
+    line(-8,-11,reach,height,ink,4);line(-7,-10,reach+1,height+1,tint,2);
+    line(-10,-10,-6,-14,gold);dot(reach+1,height+1,ivory);
+   }
+   box(-6,-21,12,3,trim);box(1,-20,4,2,tint);
+   g.save();g.translate(Math.floor(forward/2),0);
+   disc(0,-27,8,8,ink);disc(0,-27,7,7,'#713e36');
+   if(!back){
+    box(-5+forward,-29,10,8,'#d18b58');box(-4+forward,-28,9,6,'#ffcd8c');
+    for(const x of [-2+forward,3+forward]){box(x,-27,2,4,ink);dot(x,-27,ivory)}
+    box(forward,-22,2,1,bronze);
+   }
+   const hair=mage?'#c6c0f3':blade?'#e19247':'#516481';
+   poly(hair,-7,-24,-7,-31,-9,-34,-4,-34,0,-37,5,-34,9,-34,7,-31,8,-28,3,-30,0,-27,-3,-29,-5,-23);
+   if(back)disc(0,-28,6,6,hair);
+   box(-5,-33,10,1,ivory);box(-8,-30,2,8,hair);
+   if(mage){
+    poly(ink,-12,-29,-6,-33,0,-43,6,-33,12,-29);
+    poly(coat,-10,-30,0,-41,9,-30);box(-6,-32,13,2,trim);
+   }else{
+    box(-7,-32,14,2,coat);box(-7,-32,13,1,trim);box(2,-33,3,3,gold);
+    poly(tint,-5,-32,-16-tail,-32+walk,-10,-30,-17-tail,-27+walk,-8,-28);
+   }
+   g.restore();
+   if(!back)weapon();
+  }else if(kind==='crab'){
+   for(const k of [-1,1]){
+    for(let j=0;j<3;j++){
+     const x=k*(12+j*2),y=-1-j*3;
+     line(k*6,-8,x,y-3,ink,3);line(x,y-3,x+k*2,y+bob,ink,2);
+     line(k*6,-8,x,y-3,'#ef8554');
+    }
+    const h=pose==='warn'?9:bob;
+    line(k*6,-10,k*15,-14-h,ink,4);disc(k*15,-14-h,6,5,ink);
+    disc(k*15,-14-h,5,4,'#bf4f41');box(k*15-3,-17-h,6,2,'#ffad62');
+    for(const i of [-1,1])poly('#fd8252',k*15+i,-16-h,k*15+i*4,-23-h,k*15+i*5,-14-h);
+   }
+   disc(0,-10+bob,12,9,ink);disc(0,-10+bob,11,8,'#a23740');
+   disc(0,-12+bob,10,5,'#ef6746');box(-6,-16+bob,11,2,'#ffb068');
+   for(const k of [-1,1]){disc(k*4,-10,3,3,ink);box(k*4-1,-11,2,2,ivory)}
+   box(-4,-5,9,1,gold);
+  }else if(kind==='ray'){
+   g.translate(0,-14+bob*2);
+   line(-10,-4,-29,3+walk,ink,3);line(-11,-4,-29,3+walk,'#6dd5d1');
+   for(const k of [-1,1]){
+    const y=k*(14+walk)-6;
+    poly(ink,-16,y,-4,-7,14,-6,-2,y);
+    poly('#5262a0',-15,y,-4,-7,12,-6,-2,y);line(-14,y,-3,y,aqua);
+   }
+   disc(0,-7,13,6,ink);disc(0,-8,12,4,'#5286ae');line(-9,-9,9,-10,'#90dada');
+   box(5,-8,5,3,ink);box(7,-8,3,2,ivory);
+  }else{
+   const bell=kind==='bell',shine=rank?'#ff7a48':bell?gold:'#6ed3dd',armor=bell?'#72503e':'#435776';
+   if(bell)g.scale(1.25,1.25);
+   for(const k of [-1,1]){
+    const x=k*9;
+    box(x-5,-13,12,14,ink);box(x-4,-10,9,8,armor);box(x-4,-5,9,2,shine);
+   }
+   g.translate(0,bob+(pose==='warn'?-3:0));
+   for(const k of [-1,1]){
+    const x=k*19,y=pose==='warn'?-35:-22;
+    line(k*10,-26,x,y,ink,6);
+    disc(x,y,9,10,ink);disc(x,y,7,8,armor);box(x-6,y-6,12,2,shine);
+    for(let j=0;j<3;j++)box(x-6+j*4,y+1,3,7,'#202d40');
+    box(x-5,y-2,10,1,gold);
+   }
+   poly(ink,-17,-10,-12,-39,0,-46,12,-39,17,-10);
+   poly(armor,-14,-12,-10,-38,0,-43,10,-38,14,-12);
+   for(let i=0;i<4;i++)box(-12-i,-28+i*5,25+2*i,2,i%2?bronze:'#b28658');
+   if(bell){
+    disc(0,-46,5,6,gold);disc(0,-46,3,4,ink);
+    disc(0,-34,13,11,ink);disc(0,-34,11,10,bronze);
+    poly('#d58443',-12,-28,-8,-40,0,-43,5,-31,10,-27);line(-6,-40,-9,-31,ivory,2);
+    box(-15,-30,31,4,ink);box(-14,-30,29,2,gold);
+    for(const k of [-1,1])poly(shine,k*7,-39,k*17,-48,k*13,-34);
+   }else{
+    box(-8,-41,16,11,ink);box(-7,-40,13,4,'#6e8396');box(-6,-33,12,2,shine);
+    line(19,-42,19,-4,ink,3);line(11,-34,27,-34,gold,2);
+    for(const k of [-1,1])line(19,-4,19+k*10,-13,'#8caac6',3);
+   }
+   poly(ink,0,-32,7,-24,0,-13,-7,-24);poly(shine,0,-29,4,-24,0,-17,-4,-24);box(-1,-26,2,5,ivory);
+  }
+  img=g.canvas;
+  if(sprites.size>=192)sprites.delete(sprites.keys().next().value);
+  sprites.set(key,img);return img;
+ }
+ function portrait(canvas,a){
+  const g=canvas.getContext('2d'),i=a.b.element,tint=i<0?'#b4fff2':R.elements[i].color;
+  g.clearRect(0,0,100,100);g.imageSmoothingEnabled=false;
+  tools(g).glow(50,50,50,tint+'44');
+  g.drawImage(sprite(a.job,1,0,'idle',tint,Math.max(...a.picks)), -60,-57,208,192);
+ }
+ function advance(input){step=input.dx||input.dy?step+1:0}
+ function token(e,hero){
+  const x=X(e.x),y=Y(e.y),m=e.action;
+  const spin=hero&&e.job===2&&m?.finisher?Math.max(0,Math.min(8,m.age-m.start+1)):0;
+  const dir=(Math.round((m?.kind==='roll'?m.angle:e.a)*4/Math.PI)+8+spin)%8;
+  const i=hero?e.b.element:-1,tint=i>=0?hue(i):'#c1fffa';
+  const pose=m?.kind==='roll'?'roll':m?m.age<m.start-3?'windup':'hit':hero?'idle':e.mode;
+  const frame=pose==='roll'?Math.min(3,m.age>>2):pose==='hit'?Math.min(3,Math.floor((m.age-m.start+3)/3)):
+   hero?step?Math.floor(step/5)%4:Math.floor(f.t/36)%2:e.frozen?0:Math.floor(f.t/12)%4;
+  const swing=pose==='hit'&&m?.kind==='light';
+  const motion=swing&&m.radius?'cast':swing&&e.job===2&&m.index%2?'reverse':pose;
+  const img=sprite(hero?e.job:e.key,dir,frame,motion,tint,hero?Math.max(...f.a.picks):e.phase-1);
+  ctx.save();
+  ctx.beginPath();ctx.ellipse(x,y,e.r*1.22,e.r*.47,0,0,tau);ctx.fillStyle='#09162299';ctx.fill();
+  if(hero){
+   ctx.strokeStyle=e.charge?'#ffda7b':tint;ctx.lineWidth=2;
+   ctx.beginPath();ctx.ellipse(x,y,18,9,0,0,tau);ctx.stroke();
+   if(e.inv)ctx.globalAlpha=.65;
+   // A distinct trail or orbit for each investment, including combinations.
+   for(let k=0;k<6;k++){
+    const lv=f.a.picks[k];if(!lv)continue;
+    ctx.globalAlpha=(e.inv ? .65 : 1)*(e.b.main<0||e.b.main===k?1:.28);
+    const col=hue(k);ctx.strokeStyle=col;ctx.fillStyle=col;
+    for(let j=0;j<Math.min(6,lv+1);j++){
+     const t=(f.t+17*j)%48/48,a=t*tau+k,u=Math.cos(a)*23,v=Math.sin(a)*9;
+     if(k===0)ctx.fillRect(x+u,y-8-72*t,3,5);
+     if(k===1){ctx.beginPath();ctx.moveTo(x+u,y+v-4);ctx.lineTo(x+u+3,y+v-11);ctx.lineTo(x+u-2,y+v-6);ctx.fill()}
+     if(k===2)ctx.fillRect(x+u-2,y+v-13,5,5);
+     if(k===3){ctx.beginPath();ctx.ellipse(x,y-10-j*3,27,10,0,a,a+.75);ctx.stroke()}
+     if(k===4&&t<.36){ctx.beginPath();ctx.moveTo(x+u,y-34);ctx.lineTo(x+u-5,y-23);ctx.lineTo(x+u+2,y-25);ctx.lineTo(x+u,y-18);ctx.stroke()}
+     if(k===5)circle(x+u,y+v-27,2+Math.sin(a),col,1.5);
+    }
+   }
+   ctx.globalAlpha=e.inv ? .65 : 1;
+  }else{
+   if(e.flash)ctx.filter='brightness(2)';
+   if(e.y>=f.p.y&&e.y-f.p.y<e.r*6&&Math.abs(e.x-f.p.x)<e.r*2)ctx.globalAlpha=.56;
+  }
+  if(hero&&e.inv&&f.a.picks[3]){
+   const a=m?.angle??e.a;ctx.globalAlpha=.24;
+   ctx.drawImage(img,x-104-30*Math.cos(a),y-148-20*Math.sin(a),208,192);ctx.globalAlpha=.84;
+  }
+  if(e.stun){
+   ctx.translate(x,y);
+   ctx.rotate(.18*(e.stun/e.stunTotal)*Math.cos(e.push?.angle??(e.a+Math.PI)));
+   ctx.translate(-x,-y);
+  }
+  ctx.drawImage(img,Math.round(x)-104,Math.round(y)-148,208,192);
+  ctx.restore();
+ }
+ function ground(){
+  if(room!==f.id){backdrop=harbor(f.id);room=f.id}
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(backdrop,0,0,960,540);
+  for(let i=0;i<40;i++){
+   ctx.fillStyle=i%2?'#ffbd6b99':'#89fff3a6';
+   ctx.fillRect((i*231+f.t/4)%960,490+(i*7%50)+Math.sin(f.t/25+i)*3,4+i%8,1.5);
+  }
+  ctx.save();ctx.translate(42,126);ctx.scale(sx,sy);
+  ctx.beginPath();ctx.rect(0,0,960,540);ctx.clip();
+  const p=f.p;
+  drawAttack(p);
+  drawRecoil(p,true);
+  for(const e of f.mobs)drawRecoil(e,false);
+  for(const q of f.bolts)circle(q.x,q.y,q.move.radius,'#06122296');
+  for(const e of f.mobs)if(e.mode==='warn')warn(e,false);
+  for(const v of f.effects){
+   if(v.from){ctx.strokeStyle=v.color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(v.from.x,v.from.y);ctx.lineTo(v.x,v.y);ctx.stroke()}
+   if(v.radius)circle(v.x,v.y,v.radius*Math.min(1,(31-v.time)/9),v.color,3);
+  }
+  ctx.restore();
+  if(f.bolts.length){
+   // 杖の高さに浮かせる。接地点の影と予告は地面のまま。
+   ctx.save();ctx.translate(42,126-32);ctx.scale(sx,sy);
+   ctx.beginPath();ctx.rect(0,0,960,540);ctx.clip();
+   drawBolts();ctx.restore();
+  }
+  for(const e of [p,...f.mobs].sort((a,b)=>a.y-b.y))token(e,e===p);
+  // Mark the player's actual contact point even behind large monsters.
+  circle(X(p.x),Y(p.y),3,'#f6ffda');circle(X(p.x),Y(p.y),5,'#163438',1);
+  for(const e of f.mobs){
+   const x=X(e.x),y=Y(e.y),head=y-({crab:46,ray:75,ward:96,bell:144}[e.key]||64);
+   const bar=head<77?y+18:head;
+   meter(x-24,bar,48,5,e.hp/e.max,'#ffa983');
+   const text=e.frozen?'凍結':e.stun?'怯み':e.mode==='warn'?warningLabel(e):e.slow?'鈍足':e.mode==='recover'&&e.timer>25?'隙':'';
+   if(text)drawText(text,Math.min(888,Math.max(x,72)),bar+(bar>y?23:-6),e.frozen||e.slow?'#b8f4ff':'#ffdfae',15,'center');
+  }
+  for(const v of f.effects)if(v.text)drawText(v.text,X(v.x),Math.max(90,Y(v.y)-69-(30-v.time)),v.color,15,'center');
+  if(opt.numbers)for(const n of damage)drawText(n.text,X(n.x)+18,Math.max(90,Y(n.y)-23-(36-n.life)),n.color,17,'center');
+ }
+ function bottles(canvas){
+  const g=canvas.getContext('2d'),{box,line,disc,glow}=tools(g);
+  g.clearRect(0,0,240,62);
+  box(0,47,240,8,'#523833');box(0,47,240,2,'#c08251');box(6,55,228,4,'#332733');
+  for(let i=0;i<6;i++){
+   const x=20+i*40,color=hue(i),y=[10,4,14,6,8,4][i],w=[8,6,11,7,9,7][i];
+   glow(x,32,32,color+'2e');disc(x,49,13,2,ink);
+   box(x-4,y,9,25,ink);box(x-2,y,5,4,bronze);box(x-3,y+3,7,18,color+'8c');
+   box(x-5,y+3,11,2,gold);disc(x,y+19,w,6,ink);box(x-w,y+19,w*2+1,47-y-19,ink);
+   disc(x,y+19,w-1,5,color+'8c');box(x-w+1,y+19,w*2-1,46-y-19,color+'8c');
+   box(x-w+2,y+21,w*2-3,44-y-21,color);box(x-w+2,35,w*2-3,7,'#222434');
+   line(x-w+2,y+19,x-w+2,33,ivory);box(x-1,37,3,3,color);
+  }
+ }
+ return {ground,portrait,advance,bottles,get cacheSize(){return sprites.size}};
+}
+
+'use strict';
 const G=makeOrigin(R),$=id=>document.getElementById(id);
-const board=document.querySelector('canvas'),ctx=board.getContext('2d'),keys=new Set(),press=new Set();
-let c,f,paused=false,chime=false,audio,msg='',pref=[0,2,0],toast='',toastAt=0,total=0,deaths=0;
+const board=document.querySelector('canvas'),ctx=board.getContext('2d');
+let c,f,paused=false,msg='',pref=[0,2,0],toast='',toastAt=0,total=0,deaths=0;
 const copy=x=>structuredClone(x);
 const elName=i=>R.elements[i]?.name||'無';
 const num=n=>n>0?'+'+n:n;
-function beep(k){
- if(!chime||!audio)return;
- const hz={ok:390,warn:145,hit:78,skill:280,perfect:660,heal:520,phase:98,win:490,light:166}[k];
- if(!hz)return;
- const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;
- o.type='triangle';o.frequency.setValueAtTime(hz,t);
- o.frequency.exponentialRampToValueAtTime(hz*(k==='hit'?0.4:1.2),t+0.12);
- v.gain.setValueAtTime(.07,t);v.gain.exponentialRampToValueAtTime(.001,t+0.24);
- o.connect(v).connect(audio.destination);o.start();o.stop(t+.25);
-}
-$('sound').onclick=()=>{
- chime=!chime;if(chime){audio??=new AudioContext();audio.resume();beep('ok')}
- $('sound').textContent=chime?'音　ON':'音　OFF';$('sound').blur();
-};
+const controls=originControls(),{opt,keys,press,beep,label}=controls;
 function show(html){
  $('field').hidden=true;$('pauseKey').hidden=true;window.scrollTo(0,0);
  $('view').hidden=false;$('view').innerHTML=html;
@@ -351,12 +1742,100 @@ function stats(a){
  const b=a.b;
  return '<div class="stat">'+R.stats.map((s,i)=>'<div>'+s+' '+R.statNames[i]+'<b>'+b.stats[i]+' <small>'+num(b.mod[i])+'%</small></b></div>').join('')+'</div><div class="fine">最大HP '+b.hp+'　攻撃基準 '+b.atk+'　移動 '+b.speed+' px/s<br>各％は属性配分の補正。種族・性別と装備、職業の効果は表示値に算入済み。</div>';
 }
-function axes(a){
- const b=a.b;
- const bars=['T','D','R'].map((s,i)=>'<div class="axis"><b>'+s+' '+b.axes[i]+'</b><span>'+elName(2*i+1)+' '+R.stats[2*i+1]+'</span><div class="track"><i style="left:'+b.effective[i]+'%"></i></div><span>'+R.stats[2*i]+' '+elName(2*i)+'</span><b>→ '+b.effective[i]+'</b></div>').join('');
- return '<p class="fine">本人の座標 → 装備込み　／　38以下・62以上で変化</p>'+bars+
- '<div class="inset"><strong>'+R.jobs[a.job].skill+' ・ '+elName(b.element)+'</strong>　威力 '+b.skill.power+'%　射程 '+b.skill.range+
- '<br>'+(b.T===1?'重撃':b.T===-1?'射程延長':'標準')+' ／ '+(b.D===1?'連撃中に軽減':b.D===-1?'回避距離増加':'通常回避')+' ／ '+(b.Z===1?'職技の待ち時間短縮':b.Z===-1?'職技命中で回復':'標準回転')+'</div>';
+const hue=i=>R.elements[i]?.color||'#f2d095';
+const gold='#ffdb89',violet='#d5b5ff',awakening=R.awakening;
+function compass(a,preview=false){
+ const {picks,b}=a;
+ const point=(i,r)=>[200+r*Math.sin(i*Math.PI/3),166-r*Math.cos(i*Math.PI/3)].map(Math.round);
+ const cap=R.settings.cap,summary=picks.map((v,i)=>elName(i)+v).join('、');
+ let art='<circle cx="200" cy="166" r="114" stroke="#508188" fill="#071d29" fill-opacity=".6"/>';
+ for(let n=1;n<cap;n++){
+  art+='<circle cx="200" cy="166" r="'+(15+n*12)+'" fill="none" stroke="'+(n%2?'#20434c':'#30545d')+'"/>';
+ }
+ const shapes=[];
+ for(const side of [0,1]){
+  const rank=side?b.dark:b.light,color=side?violet:gold;
+  const pts=[0,2,4].map(x=>x+side).filter(i=>picks[R.cycle[i]]>=2).map(i=>point(i,111).join(','));
+  if(rank){
+   shapes.push('<polygon class="awake" points="'+pts.join(' ')+'" fill="'+color+'" fill-opacity=".09" stroke="'+color+'" stroke-width="'+(rank===2?4:2.5)+'"/>');
+  }else if(pts.length===2)art+='<polyline points="'+pts.join(' ')+'" stroke="'+color+'" stroke-dasharray="4 5" opacity=".8"/>';
+ }
+ art+='<g class="'+(b.star?'star':'')+'">'+shapes.join('')+'</g>';
+ R.cycle.forEach((k,i)=>{
+  const v=picks[k],color=hue(k),[x,y]=point(i,111),[lx,t]=point(i,146);
+  const l=lx+Math.sign(lx-200)*22;
+  const change=preview&&v!==c.picks[k],edge=b.loss[G.next(k)]?'#ff9e73':v?gold:'#52747b';
+  art+='<path d="M'+point(i+.12,121)+' A121 121 0 0 1 '+point(i+.86,121)+'" stroke="'+edge+'" stroke-width="1.6" fill="none"/>'+
+   '<path transform="translate('+point(i+.86,121)+') rotate('+((i+.86)*60)+')" d="M-6 -4L5 0L-6 4Z" fill="'+edge+'"/>';
+  for(let n=1;n<=cap;n++){
+   const [px,py]=point(i,15+n*12),newPoint=change&&n>c.picks[k]&&n<=v;
+   art+='<circle cx="'+px+'" cy="'+py+'" r="'+(n<=v?4.4:2)+'" stroke="'+(newPoint?'white':color)+'" stroke-width="'+(newPoint?2:1)+'" fill="'+(n<=v?color:'#102c36')+'"/>';
+  }
+  const mark=b.main===k?'◆':b.sub===k?'◇':'';
+  art+='<circle cx="'+x+'" cy="'+y+'" r="6" fill="'+(v>=2?color:'#102933')+'" stroke="'+color+'"/>'+
+   '<rect x="'+(l-33)+'" y="'+(t-16)+'" width="66" height="32" rx="6" stroke="'+color+'" stroke-width="'+(mark?2:1)+'" stroke-opacity="'+(v||change?1:.4)+'" fill="'+(mark?color+'24':change?'#314448':'#102933')+'"/>'+
+   '<text x="'+l+'" y="'+(t+6)+'" fill="'+color+'">'+mark+elName(k)+' '+v+'</text>';
+ });
+ art+='<circle cx="200" cy="166" r="16" stroke="#bb9f6d" fill="#0e2733"/>';
+ if(b.star)art+='<g class="spark" fill="none" stroke-width="1.6"><path d="M200 153L211 172H189Z" stroke="'+gold+'"/><path d="M200 179L211 160H189Z" stroke="'+violet+'"/></g>';
+ else art+='<path d="M200 156l6 10-6 10-6-10Z" fill="'+(b.dark?violet:gold)+'"/>';
+ return '<svg class="compass" viewBox="0 0 400 332" role="img" aria-label="属性レベル　'+summary+'">'+art+'</svg>';
+}
+function awakeningInfo(b){
+ const A=awakening,lines=[];
+ if(b.star)lines.push('<b style="color:'+gold+'">六芒星</b>　切替 '+A.starSwap/60+'秒。'+A.window/60+'秒以内に光と闇を交互に当てて星撃。');
+ if(b.light)lines.push('<b style="color:'+gold+'">△ 光'+(b.light===2?'・上位':'')+'</b>　火風雷で連撃加速。直前回避後4秒、次の通常攻撃＋'+A.radiance[b.light]+'%。');
+ if(b.dark)lines.push('<b style="color:'+violet+'">▽ 闇'+(b.dark===2?'・上位':'')+'</b>　氷土水で被害の'+A.store[b.dark]+'%を蓄え、職技で放出。上限'+A.capacity[b.dark]+'。');
+ return lines.length?'<div class="resonance">'+lines.join('<br>')+'</div>':'';
+}
+function clues(){
+ return '<details class="fine"><summary>円環の手がかりを読む</summary><p>火 → 氷 → 風 → 土 → 雷 → 水 → 火。火2なら筋力＋4%、知性−2%。氷も2にすると知性は＋4%になり、次の敏捷に−2%が移ります。</p><p>ミナ「鐘の縁をひとつ飛ばしにたどって、三つの灯をそれぞれLv2まで育ててみて。もっと深く刻むならLv4。もうひとつの三角を重ねてもいいよ」</p></details>';
+}
+function impactGuide(){
+ return '<details class="fine"><summary>押し返しと怯みの仕組み</summary>'+
+ '<p>被弾すると攻撃が止まり、短い間だけ動けません。怯みが解けても無敵は少し続きます。発動前の職技は中断され、通常より早く使い直せます。発射済みの弾は残ります。</p>'+
+ '<p>火は押す距離、氷は灯杖と職技で怯ませる時間、風は敏捷とその補正率による復帰の速さ、土は自分の重量、雷は重い敵の怯ませやすさと剣の怯み時間、水は中断後の職技の再使用に影響します。</p>'+
+ '<p>重いほど押されにくく、怯みも短くなります。最終段か職技の崩す力が敵の重量に届くと、攻撃予告を中断できます。怯み直後と中断後の次の予告は保護されます。予告に「堅」と出たら回避を優先。鐘守は常に不動です。60Fで1秒です。</p></details>';
+}
+function impactLine(b){
+ const {weight,retry,moves}=b.impact,hit=G.received(b,'claw');
+ return '<div class="fine centered">重量 '+weight+'　鋏を受けると '+hit.push+'px ／ 怯み '+hit.frames+'F<br>'+
+ '崩す力　最終段 '+moves[1].force+' ・ 職技 '+moves[2].force+'　中断後の再使用 '+(retry/60).toFixed(1)+'秒</div>';
+}
+function weightLabel(e){
+ return e.weight?'重量 '+e.weight:'不動';
+}
+function warningLabel(e){
+ const i=f.p.b.impact;
+ const locked=!e.weight||e.steady||e.interrupted||Math.max(i.moves[1].force,i.moves[2].force)<e.weight;
+ return (locked?'堅 ・ ':'')+R.attacks[e.keyMove][0]+' '+(e.timer/60).toFixed(1);
+}
+function normalGuide(a){
+ const style=R.normal[a.job];
+ const chain=style.steps.map((_,i)=>G.normal(a.job,a.b,i));
+ const end=chain.at(-1);
+ const reaches=chain.map(m=>m.range).join(' → ');
+ return '<div class="fine basicGuide"><b style="color:'+style.color+'">'+style.name+'　'+chain.length+'段目 ・ '+style.finish+'</b>'+
+  '<br>射程　'+reaches+'　／　最終段 '+end.power+'%　'+(end.radius?'弾の半径 '+end.radius:end.angle+'°')+'</div>';
+}
+function axes(a,preview=false){
+ const b=a.b,i=b.element;
+ const coords=['T','D','R'].map((name,k)=>'<span>'+name+'　'+b.axes[k]+' → '+b.effective[k]+'</span>').join('');
+ const style=[b.T>0?'重撃':b.T<0?'射程延長':'標準',b.D>0?'連撃中に軽減':b.D<0?'回避距離増加':'通常回避',b.Z>0?'再使用短縮':b.Z<0?'職技命中で回復':'標準回転'];
+ return compass(a,preview)+awakeningInfo(b)+normalGuide(a)+impactLine(b)+'<div class="coordinates">'+coords+'</div><div class="fine centered">技の軸　火と氷 ／ 土と風 ／ 雷と水<br>本人 → 護符込み　／　38以下・62以上で変化</div>'+
+ '<div class="inset skill"><strong>'+R.jobs[a.job].skill+' ・ '+elName(i)+'</strong>　威力 '+b.skill.power+'%　射程 '+b.skill.range+'　発生 '+b.skill.start+'F'+
+ '<br>'+style.join(' ／ ')+(b.paired?'<br><b>返響</b>　'+elName(i)+'と'+elName(i^1)+'のうち敵に有利な属性で攻撃':'')+'</div>';
+}
+function perks(a,compare=false){
+ const rows=[];
+ R.passives.forEach((list,i)=>list.forEach(({name,text,id},k)=>{
+  const active=a.b.traits[id],changed=compare&&active!==c.b.traits[id];
+  if(active||changed)rows.push('<div class="perk"><b style="color:'+hue(i)+'">'+elName(i)+(k+1)*2+'　'+name+'</b> '+(changed?'<strong>'+(active?'習得':'解除')+'</strong> ':'')+text+'</div>');
+ }));
+ return rows.join('')||'<div class="fine">属性Lv 2・4・6でパッシブを習得します。</div>';
+}
+function listPerks(){
+ return '<details class="fine"><summary>全属性のメイン効果・パッシブを見る</summary>'+R.passives.map((list,i)=>'<div class="perk"><b style="color:'+hue(i)+'">'+elName(i)+' ・ '+R.stances[i].name+'</b> '+R.stances[i].text+'</div>'+list.map(({name,text},k)=>'<div class="perk"><b style="color:'+hue(i)+'">'+elName(i)+(k+1)*2+'　'+name+'</b> '+text+'</div>').join('')).join('')+'</details>';
 }
 document.querySelector('.portal-link').addEventListener('click', event => {
  if ($('begin') || $('again') || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -367,11 +1846,15 @@ function title(){
  f=null;paused=false;
  const opts=(name,id,list,i)=>'<label>'+name+'<select id="'+id+'">'+list.map((o,j)=>'<option value="'+j+'" '+(j===pref[i]?'selected':'')+'>'+o.name+'</option>').join('')+'</select></label>';
  show(banner('FIRST TIDE　 /　01　干潮区','名前を奪う鐘','潮が戻ると、街はひとつ名前を忘れる。<br>最後の渡し舟が、帰る港を忘れる前に。')+
- '<div class="columns"><section class="panel"><h2>継ぎ手を選ぶ</h2><div class="stack">'+opts('種族','race',R.races,0)+opts('性別','sex',R.sexes,1)+opts('職業','job',R.jobs,2)+'</div><div id="jobinfo"></div><p class="fine">キャラLvで全能力が上がり、職業Lvごとに属性を1枠選べます。性別の設定は架空世界の初期配分にのみ影響します。</p><button class="primary" id="begin">干潮区へ出る</button></section><section class="panel" id="profile"></section></div>');
+ '<div class="columns"><section class="panel"><h2>継ぎ手を選ぶ</h2><div class="stack">'+opts('種族','race',R.races,0)+opts('性別','sex',R.sexes,1)+opts('職業','job',R.jobs,2)+'</div><div id="jobinfo"></div><p class="fine">キャラLvで全能力が上がり、職業Lvごとに六属性へ2点を自由に振れます。性別の設定は架空世界の初期配分にのみ影響します。</p><button class="primary" id="begin">干潮区へ出る</button></section><section class="panel" id="profile"></section></div>');
  function update(){
   pref=['race','sex','job'].map(k=>+$(k).value);
   c=G.make(...pref);const j=R.jobs[c.job];
-  $('jobinfo').innerHTML='<div class="inset"><strong>'+j.skill+'</strong>　'+['広い扇で薙ぎ払う。初回におすすめ。','離れた相手を細い扇で撃ち抜く。','短い隙に全方向を攻撃する。'][c.job]+'</div>';
+  const normal=R.normal[c.job];
+  $('jobinfo').innerHTML='<div class="classCard" style="--accent:'+normal.color+'"><canvas id="jobArt" width="100" height="100" aria-label="'+j.name+'"></canvas>'+
+   '<div><b>'+normal.name+' ・ '+normal.steps.length+'連撃　'+normal.finish+'</b><div>'+normal.hint+'</div>'+
+   '<small>職技　'+j.skill+' ／ '+['扇形に斬り払う','遠くまで光を放つ','瞬時に周囲を攻撃'][c.job]+'</small></div></div>';
+  quarter.portrait($('jobArt'),c);
   $('profile').innerHTML='<h2>Lv 1　'+j.name+'</h2>'+stats(c)+'<hr><strong>満潮まで8刻。必須の戦闘は5回。</strong><p>寄り道で属性を増やすか、終盤の休息に2刻を残すか。戦闘中は潮が進みません。敗北時はその戦闘から再挑戦できます。</p>';
  }
  for(const k of ['race','sex','job'])$(k).onchange=update;
@@ -381,41 +1864,184 @@ function title(){
 function status(){
  return '<div class="between"><h2>'+R.jobs[c.job].name+'　Lv '+c.b.lv+'　/　職Lv '+c.b.jlv+'</h2><strong>HP '+c.hp+' / '+c.b.hp+'　薬 '+c.vials+'　残り '+c.time+' 刻</strong></div>';
 }
-function card(){return '<section class="panel"><h3>継ぎ手の状態</h3>'+stats(c)+axes(c)+'<div class="fine">'+c.picks.map((v,i)=>elName(i)+v).join('　')+'<br>経験値 '+c.xp+'　職経験値 '+c.jp+'</div><hr>'+guide()+'</section>'}
+function card(){
+ return '<section class="panel chart"><div class="between"><h3>継ぎ手の状態</h3><small>経験値 '+c.xp+'　職経験値 '+c.jp+'</small></div>'+axes(c)+perks(c)+stats(c)+listPerks()+guide()+'</section>';
+}
 function delta(next){
  const diff=c.b.stats.map((v,i)=>v===next.b.stats[i]?'':R.stats[i]+' '+v+'→'+next.b.stats[i]).filter(Boolean);
- return '<p><strong>予告　</strong>'+(diff.join('　')||'能力の整数値は変化なし')+'<br><small>変化後の累積補正　'+next.b.mod.map((v,i)=>v?R.stats[i]+num(v)+'%':'').filter(Boolean).join('　')+'</small></p>'+axes(next);
+ const result=diff.join('　')||'能力の整数値は変化なし';
+ return '<div class="preview-stats">'+result+'</div><div class="fine">最大HP '+next.b.hp+'　攻撃基準 '+next.b.atk+'　移動 '+next.b.speed+' px/s</div><hr>';
 }
 function guide(){
- return '<details class="fine"><summary style="cursor:pointer;color:#88d9cc">属性による技の変化と戦い方</summary><p>火で職技を強化、氷で射程延長。土で連撃中の被害を軽減、風で回避距離を延長。雷で職技の待ち時間を短縮、水で職技命中時に回復。反対側より3枠多いと発動し、護符で必要数が変わります。</p><p>攻撃中は足が遅くなります。J を離して敵の予告を見てから K で回避。K の出始め6フレームで攻撃をすり抜けると4秒間、次の職技が1.35倍。K は通常攻撃の後半にも使えます。職技の途中は回避できません。</p><p>殻歩きは雷、宙エイは土、錨番は氷、鐘守は火が弱点。職技は弱点に1.25倍、耐性に0.8倍。通常攻撃は無属性です。</p></details>';
+ return impactGuide()+'<details class="fine"><summary style="cursor:pointer;color:#88d9cc">属性による技の変化と戦い方</summary><p>火で職技を強化、氷で射程延長。土で連撃中の被害を軽減、風で回避距離を延長。雷で職技の待ち時間を短縮、水で職技命中時に回復。技は火と氷、土と風、雷と水の対で判定。対の相手より3点以上多いと発動し、護符で必要数が変わります。</p><p>攻撃中は足が遅くなります。連撃を止め、敵の予告を見てから回避。回避の出始め6フレームで攻撃をすり抜けると4秒間、次の職技が1.35倍。回避は通常攻撃の後半にも使えます。職技の途中は回避できません。</p><p>殻歩きは雷、宙エイは土、錨番は氷、鐘守は火が弱点。攻撃を始めたときのメイン属性が乗ります。Lv2がないときは職技のみ最多属性です。対の属性に1点でも振ると、返響を乗せた職技は敵ごとに有利な側で判定します。職技は弱点に1.25倍、耐性に0.8倍。通常攻撃は弱点に1.1倍、耐性に0.9倍です。通常の切替は3秒ごと。無敵は付きません。</p></details>';
+}
+// Six marks for the loadout. Use text as well as colour for the active slot.
+function sigil(i){
+ const d=[
+  'M15 3C18 13 6 12 8 22Q9 29 16 29Q27 28 25 16L21 19Q23 10 15 3ZM16 20L13 26L16 29L19 26Z',
+  'M16 3V29M5 10L27 22M5 22L27 10M12 6L16 10L20 6M12 26L16 22L20 26M6 15L11 13L10 8M22 24L21 19L26 17M10 24L11 19L6 17M22 8L21 13L26 15',
+  'M16 4L27 8V15Q26 24 16 29Q6 24 5 15V8ZM10 19L16 10L22 19Z',
+  'M5 11H19C28 11 25 2 20 6M3 16H25Q32 16 28 10M7 21H18C26 21 22 31 17 26',
+  'M19 3L6 18H14L11 29L27 12H18Z',
+  'M16 3Q12 10 8 16C0 31 32 34 25 16Q19 8 16 3ZM11 19Q11 23 16 24'
+ ];
+ return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+d[i]+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+}
+function stancePanel(){
+ const list=G.available(c);
+ if(!list.length)return '<p class="inset fine">属性Lv2でメイン効果が開花。2属性をLv2にすると戦闘中に切り替えられます。</p>';
+ const cards=[c.b.main,c.b.sub].map((i,k)=>{
+  const title=k?'サブ':'メイン';
+  if(i<0)return '<div class="seal empty"><b>サブ</b><p>別の属性もLv2にすると切替可能。</p></div>';
+  const name=elName(i)+'　Lv'+c.picks[i]+' ・ '+R.stances[i].name;
+  const chooser=list.length<2?'<b>'+name+'</b>':'<select aria-label="'+title+'属性" id="slot'+k+'">'+list.map(j=>
+   '<option value="'+j+'" '+(i===j?'selected':'')+'>'+elName(j)+' Lv'+c.picks[j]+' ・ '+R.stances[j].name+'</option>').join('')+'</select>';
+  return '<div class="seal" style="--tint:'+hue(i)+'"><div>'+sigil(i)+(k?'◇ ':'◆ ')+title+(G.isLight(i)?c.b.light?'　△ 光':'':c.b.dark?'　▽ 闇':'')+'</div>'+chooser+'<p>'+R.stances[i].text+'</p></div>';
+ }).join('');
+ return '<div class="seals">'+cards+'</div><p class="fine">'+(c.b.star&&G.isLight(c.b.main)===G.isLight(c.b.sub)?'星撃を狙うなら、光と闇を一つずつ選びます。':'メインの効果と攻撃属性が有効。習得済みのパッシブは常時有効です。')+'</p>';
+}
+function bindSlots(){
+ for(const sel of document.querySelectorAll('#stancePanel select')){
+  sel.onchange=()=>{
+   const id=sel.id;
+   G.setSlot(c,Number(id.at(-1)),Number(sel.value));
+   $('stancePanel').innerHTML=stancePanel();bindSlots();
+   document.querySelector('.chart').outerHTML=card();
+   $(id).focus({preventScroll:true});
+  };
+ }
+}
+function scout(id){
+ const room=G.room(id);
+ const keys=new Set([...room.spawn,...(room.reinforcements||[])].map(([key])=>key));
+ return [...keys].map(key=>{
+  const e=R.monsters[key];
+  return e.name+' ・ '+weightLabel(e)+'　弱点 <b style="color:'+hue(e.weak)+'">'+elName(e.weak)+'</b>　耐性 '+elName(e.resist);
+ }).join('<br>');
 }
 function hub(){
- f=null;keys.clear();press.clear();
- if(G.left(c)>0)return grow(0);
- if(G.fluxPending(c))return magnet();
+ f=null;controls.clear();
+ if(G.left(c)>0)return grow();
+
  if(c.won)return end();
  const next=G.routes(c);
  const route=['A','B','X','C','Y','D','E'].map(i=>'<div class="route '+(c.done.includes(i)?'past':next.includes(i)?'next':'')+'">'+i+' '+G.room(i).name+'</div>').join('');
- const a=next.map((i,index)=>'<button class="'+(!index?'primary':'')+'" data-room="'+i+'"><span class="cost">−1刻</span>'+(index?'寄り道　':'進む　')+G.room(i).name+'<br><small>経験値 '+G.room(i).xp+'　職経験値 50　'+({B:'留金・玻璃',X:'錨の環',Y:'帆布の帯・薬1本',C:'磁場変動',E:'決戦'}[i]||'')+'</small></button>').join('');
+ const a=next.map((i,index)=>'<button class="'+(!index?'primary':'')+'" data-room="'+i+'"><span class="cost">−1刻</span>'+(index?'寄り道　':'進む　')+G.room(i).name+'<br><small>経験値 '+G.room(i).xp+'　職経験値 50　'+({B:'留金・玻璃',X:'錨の環',Y:'帆布の帯・薬1本',C:'酒場が開く',D:'全2波・増援あり',E:'決戦'}[i]||'')+'</small></button>').join('');
  let gear=G.allowedGear(c).map(i=>'<button data-gear="'+i+'" class="'+(i===c.gear?'chosen':'')+'">'+R.gear[i].name+'</button>').join('');
  const rest=c.done.includes('D')&&!c.rested?'<button id="rest" '+(c.time<3?'disabled':'')+'>休息　−2刻　HP全快・薬補充'+(c.time<3?'（残り刻不足）':'')+'</button>':'';
- show(status()+'<nav class="row">'+route+'</nav><p class="inset">'+msg+'</p><div class="columns"><section class="panel"><h3>次の進路</h3><div class="actions">'+a+rest+'</div><p class="fine">必須の残り '+G.reserve(c)+' 刻を確保。寄り道は各1回。休息は鐘楼の階段を越えた後に1回だけ。'+(next.includes('E')?'鐘守は火に弱く、水に強い。':'')+'</p><hr><h3>護符を選ぶ</h3><div class="row">'+gear+'</div><p class="fine">'+['変化なし','STR＋3、DEX＋1、T＋4','INT＋3、MND＋1、T−4','VIT＋4、D＋4','AGI＋2、DEX＋2、D−4'][c.gear]+'　装備の変更でHPは回復しません。</p></section>'+card()+'</div>');
+ const bar=G.barOpen(c)?'<hr><h3>灯台下の酒場</h3><button id="enterBar" '+(c.time<=G.reserve(c)?'disabled':'')+'>酒を見る　／　飲むと1刻</button><p class="fine">一度だけ、対の属性から1点を移せます。'+(c.time<=G.reserve(c)?'残りは決戦に必要な刻です。':'見るだけなら無料。')+'</p>':'';
+ show(status()+'<nav class="row">'+route+'</nav><p class="inset">'+msg+'</p><div class="columns"><section class="panel"><h3>次の進路</h3><div class="actions">'+a+rest+'</div><p class="fine">必須の残り '+G.reserve(c)+' 刻を確保。寄り道は各1回。休息は鐘楼の階段を越えた後に1回だけ。'+(next.includes('E')?'鐘守は火に弱く、水に強い。':'')+'</p><hr><div class="between"><h3>戦闘属性</h3><small>切替 <span id="swapKey">'+label('swap')+'</span>　／　'+c.b.swapFrames/60+'秒</small></div><div id="stancePanel">'+stancePanel()+'</div><details class="fine"><summary>行き先の敵と弱点を見る</summary>'+next.map(id=>'<p>'+G.room(id).name+'<br>'+scout(id)+'</p>').join('')+'</details><hr><h3>護符を選ぶ</h3><div class="row">'+gear+'</div><p class="fine">'+['変化なし','STR＋3、DEX＋1、T＋4','INT＋3、MND＋1、T−4','VIT＋4、D＋4','AGI＋2、DEX＋2、D−4'][c.gear]+'　装備の変更でHPは回復しません。</p>'+bar+'</section>'+card()+'</div>');
+ bindSlots();
  document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>fight(b.dataset.room));
  document.querySelectorAll('[data-gear]').forEach(b=>b.onclick=()=>{G.equip(c,+b.dataset.gear);hub()});
+ if($('enterBar'))$('enterBar').onclick=tavern;
  if($('rest'))$('rest').onclick=()=>{if(G.rest(c)){msg='灯台の火で身体を温めた。薬も満たした。';hub()}};
 }
-function grow(i){
- const n=copy(c);G.pick(n,i);
- const choices=R.elements.map((e,j)=>'<button data-pick="'+j+'" class="'+(i===j?'chosen':'')+'"><b style="color:'+e.color+'">'+e.name+'　'+c.picks[j]+'</b><br><small>'+R.stats[j]+'＋2%<br>'+R.stats[j^1]+'−1%</small></button>').join('');
- show(status()+'<div class="columns"><section class="panel"><h3>職業Lv上昇　属性を1枠選ぶ</h3><p>'+msg+'</p><div class="choices">'+choices+'</div><p class="fine">最多の属性が職技に宿ります。同数なら火・氷・土・風・雷・水の順です。装備込みの座標で技が変わります。</p>'+delta(n)+'<button id="apply" class="primary">'+elName(i)+'に決める</button></section>'+card()+'</div>');
- document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>grow(+b.dataset.pick));
- $('apply').onclick=()=>{c=n;beep('ok');msg=elName(i)+'を選んだ。'+(c.done.at(-1)==='D'?'ミナ「外鐘は鐘の真下、内鐘は外。最後は音の形を見て」':'次の進路を選ぼう。');hub()};
+function forecast(a){
+ const rows=Object.values(R.monsters).map(e=>{
+  const sample=(b,boost)=>G.value({b},e,{kind:'skill',power:b.skill.power,boost});
+  const side=G.hitElement(a.b,e,{kind:'skill',boost:true});
+  const hit=G.dealt(a.b,2,e.weight);
+  return '<tr><th>'+e.name+'</th><td>'+sample(c.b,false)+' → '+sample(a.b,false)+'</td><td>'+sample(c.b,true)+' → '+sample(a.b,true)+' <b style="color:'+hue(side)+'">'+elName(side)+'</b></td><td>'+hit.push+' / '+hit.frames+'</td></tr>';
+ }).join('');
+ return '<table><thead><tr><th>敵</th><th>職技</th><th>返響あり</th><th>押／怯</th></tr></thead><tbody>'+rows+'</tbody></table>現在 → 配分後。単発の直撃のみ。会心や連鎖を除きます。押／怯は配分後の職技で通常時の敵を押す距離（px）と怯み（F）。';
 }
-function magnet(){
- const n=copy(c),i=c.b.element;G.flux(n,false);
- show(status()+'<div class="columns"><section class="panel"><h3>磁場変動　'+elName(i)+' 1枠 → '+elName(i^1)+' 1枠</h3><p>鐘の揺れが、最も多い属性の1枠を反対側へ移そうとしています。</p><strong>受け入れた場合</strong>'+delta(n)+'<div class="row"><button id="yes" class="primary">受け入れる</button><button id="resist">踏ん張る　−1刻</button></div><p class="fine">休息には最後の進路のほかに2刻必要です。踏ん張った後の余裕は '+(c.time-G.reserve(c)-1)+' 刻です。</p></section>'+card()+'</div>');
- $('yes').onclick=()=>{c=n;msg='潮の流れを受け入れた。';hub()};
- $('resist').onclick=()=>{if(G.flux(c,true)){msg='刻を使い、選んだ道を守った。';hub()}};
+function summaryOf(n){
+ const changes=[],b=n.b;
+ const compare=(tag,before,after)=>{if(before!==after)changes.push(tag+' '+before+' → '+after)};
+ compare('職技属性',elName(c.b.element),elName(b.element));
+ compare('返響',c.b.paired?'二属性':'単属性',b.paired?'二属性':'単属性');
+ if(b.paired&&(!c.b.paired||b.element!==c.b.element))changes.push(elName(b.element)+'と'+elName(b.element^1)+'から敵ごとに有利な属性を選択');
+ const style=v=>v>0?'重撃':v<0?'長射程':'標準';
+ compare('職技',style(c.b.T),style(b.T));
+ compare('回避距離',c.b.D<0?130:102,b.D<0?130:102);
+ compare('連撃中の軽減',c.b.D>0?'35%':'なし',b.D>0?'35%':'なし');
+ compare('職技待ち時間',c.b.skill.cd/60+'秒',b.skill.cd/60+'秒');
+ compare('職技で回復',c.b.Z<0?'あり':'なし',b.Z<0?'あり':'なし');
+ const gains=[];
+ if(b.star!==c.b.star)gains.push('<b style="color:'+gold+'">六芒星　'+(b.star?'完成 ・ 星撃解放':'解除')+'</b>');
+ for(const [side,name,color] of [['light','光',gold],['dark','闇',violet]]){
+  if(c.b[side]!==b[side])gains.push('<b style="color:'+color+'">'+name+'　'+['解除','覚醒','上位覚醒'][b[side]]+'</b>');
+ }
+ for(const [i,v] of n.picks.entries()){
+  if(v>=2&&c.picks[i]<2)gains.push('<b style="color:'+hue(i)+'">メイン解放 ・ '+R.stances[i].name+'</b>　'+R.stances[i].text);
+ }
+ R.passives.forEach((list,i)=>list.forEach(a=>{
+  if(!!b.traits[a.id]!==!!c.b.traits[a.id])gains.push('<b style="color:'+hue(i)+'">'+(b.traits[a.id]?'習得':'解除')+' ・ '+a.name+'</b>　'+a.text);
+ }));
+ return '<div class="shift">'+(gains.concat(changes).join('<br>')||'属性Lv 2・4・6で新しい効果を習得。')+'</div>';
+}
+function grow(){
+ const n=copy(c);
+ show(status()+'<div class="columns growth"><section class="panel chart"><div class="between"><h3>六属性の成長</h3><span class="eyebrow">配分後の姿</span></div><div id="preview"></div></section>'+
+ '<section class="panel"><div class="between"><h2>属性を育てる</h2><strong id="left" aria-live="polite"></strong></div><p class="fine">'+msg+'</p>'+
+ '<div class="fine">同じ属性に2点でメイン効果を解放。2属性をLv2にすると戦闘中に切替可能。上限は各Lv8。</div>'+
+ '<div id="picks">'+R.cycle.map(i=>'<div class="pick" tabindex="-1" style="--tint:'+hue(i)+'"><b>'+elName(i)+'</b><div class="growth-info"></div>'+
+ '<button data-minus="'+i+'" aria-label="'+elName(i)+'を1点戻す">−</button><output></output><button data-pick="'+i+'" aria-label="'+elName(i)+'に1点振る">＋</button></div>').join('')+'</div>'+
+ '<div class="commit"><button id="undo">振り直す</button><button id="apply" class="primary">配分を確定</button></div>'+
+ '<p class="fine">1点で自分の能力＋2%、時計回りの次の能力−1%。次の属性にも1点振ると、その低下を1%分打ち消せます。橙の矢印は低下あり、金は相殺済み。</p>'+clues()+'<details class="fine"><summary>敵ごとの職技ダメージと押し返しを比較</summary><div id="forecast"></div></details>'+listPerks()+guide()+'</section></div>');
+ const rows=R.cycle.map((i,pos)=>({i,row:$('picks').children[pos]}));
+ function preview(){
+  const left=G.left(n);
+  $('left').textContent='残り '+left+' / '+G.left(c)+' 点';
+  $('apply').disabled=left!==0;
+  $('undo').disabled=left===G.left(c);
+  $('forecast').innerHTML=forecast(n);
+  $('preview').innerHTML='<div class="growthHead"><canvas id="heroArt" width="100" height="100" aria-label="成長後の装い"></canvas>'+summaryOf(n)+'</div>'+axes(n,true)+delta(n)+perks(n,true);
+  quarter.portrait($('heroArt'),n);
+  rows.forEach(({row,i})=>{
+   const v=n.picks[i],added=v-c.picks[i],list=R.passives[i],k=Math.floor(v/2);
+   const next=list[k],label=next?'Lv'+(k+1)*2+'　'+next.name:v===R.settings.cap?'上限':'全習得';
+   row.classList.toggle('added',added>0);
+   row.querySelector('output').textContent=added?c.picks[i]+' → '+v:v;
+   const j=G.next(i),loss=n.b.loss[j];
+   const arrow='<small style="color:'+(loss?'#ffad87':v?gold:'#aac3c6')+'"> → '+elName(j)+(loss?' −'+loss+'%':v?' 相殺':'')+'</small>';
+   row.querySelector('.growth-info').innerHTML=R.stats[i]+' '+n.b.stats[i]+' <small>'+num(n.b.mod[i])+'%</small>'+arrow+'<br><small>'+label+(next?' ・ '+next.text:'')+'</small>';
+   row.querySelector('[data-minus]').disabled=!added;
+   row.querySelector('[data-pick]').disabled=!left||v===R.settings.cap;
+  });
+ }
+ function refresh(){
+  // 確定前に一時的に最大HPが下がっても、振り直せば元に戻す。
+  n.hp=c.hp;G.refresh(n);preview();
+ }
+ rows.forEach(({row,i})=>{
+  row.querySelector('[data-pick]').onclick=()=>{if(G.pick(n,i))refresh()};
+  row.querySelector('[data-minus]').onclick=()=>{if(n.picks[i]>c.picks[i]){n.picks[i]--;refresh()}};
+ });
+ $('undo').onclick=()=>{n.picks=c.picks.slice();refresh()};
+ $('apply').onclick=()=>{
+  if(G.left(n)!==0)return;
+  const added=n.picks.map((v,i)=>v>c.picks[i]?elName(i)+'＋'+(v-c.picks[i]):'').filter(Boolean);
+  const found=n.b.star&&!c.b.star?'六芒星が完成した！　':n.b.light>c.b.light?'光の三角が輝いた。':n.b.dark>c.b.dark?'闇の三角が輝いた。':'';
+  c=n;beep('ok');msg=found+added.join('・')+'。'+(c.done.at(-1)==='D'?'ミナ「外鐘は鐘の真下、内鐘は外。最後は音の形を見て」':'次の進路を選ぼう。');hub();
+ };
+ preview();
+}
+function tavern(){
+ const choices=R.drinks.map((name,i)=>{
+  const ok=G.drink(copy(c),i);
+  return '<button data-drink="'+i+'" '+(ok?'':'disabled')+'><span style="color:'+hue(i)+'">'+name+'</span><small>'+elName(i^1)+' −1　→　'+elName(i)+' ＋1</small></button>';
+ });
+ show(status()+'<div class="columns"><section class="panel"><h2>灯台下の酒場</h2>'+
+  '<p>「一杯で、潮の向きが少し変わるよ。何も飲まずに行ってもいいさ」</p>'+
+  '<canvas id="shelf" width="240" height="62" aria-label="六属性の酒瓶"></canvas><div class="bottles">'+choices.join('')+'</div><p class="fine">1刻で一杯だけ。減らす属性が0、または増やす属性がLv8なら選べません。</p>'+
+  '<button id="leaveBar">飲まずに戻る</button></section><section id="cup" class="panel chart"></section></div>');
+ quarter.bottles($('shelf'));
+ $('leaveBar').onclick=hub;
+ function choose(b){
+  const i=+b.dataset.drink,n=copy(c);
+  if(!G.drink(n,i))return;
+  for(const item of document.querySelectorAll('[data-drink]'))item.classList.toggle('chosen',item===b);
+  $('cup').innerHTML='<h3>'+R.drinks[i]+'　／　残り '+n.time+' 刻</h3>'+
+   '<p>'+elName(i^1)+' '+c.picks[i^1]+' → '+n.picks[i^1]+'　'+elName(i)+' '+c.picks[i]+' → '+n.picks[i]+'</p>'+
+   summaryOf(n)+delta(n)+perks(n,true)+
+   '<p class="fine">HP '+c.hp+' → '+n.hp+'　'+(!n.rested&&n.time<G.reserve(n)+R.settings.rest?'飲むと休息の余裕はありません。':'')+'</p>'+
+   '<button id="drink">この一杯を飲む　−1刻</button>'+axes(n,true);
+  $('drink').onclick=()=>{c=n;msg=R.drinks[i]+'を飲んだ。'+elName(i^1)+' −1、'+elName(i)+' ＋1。';beep('ok');hub()};
+ }
+ for(const b of document.querySelectorAll('[data-drink]:enabled'))b.onclick=()=>choose(b);
+ choose(document.querySelector('[data-drink]:enabled'));
 }
 function end(){
  show(banner('FIRST TIDE　 /　CLEARED','あかつきの渡し場','ミナが港の名を読み上げる。舟の舳先が静かに動いた。<br>鐘の裏には、あなたの名も刻まれていた。')+
@@ -458,29 +2084,36 @@ function terrain(){
  for(let i=0;i<6;i++){const a=i*tau/6;circle(480+Math.cos(a)*155,270+Math.sin(a)*155,6,R.elements[i].color+'88',2)}
  ctx.strokeStyle='#baaf7766';ctx.strokeRect(5,5,950,530);
 }
-function warn(e){
- const [name,type,r,w,h,dur]=R.attacks[e.keyMove],u=1-e.timer/dur;
+function warn(e,caption=true){
+ const [,type,r,w,h,dur]=R.attacks[e.keyMove],u=1-e.timer/dur;
  ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.a);ctx.lineWidth=2+u*2;
  ctx.strokeStyle=e.timer<=10?'#fff0bb':'#ff8d71';
  const col='rgba(245,89,64,'+(0.15+u*0.29)+')';
  if(type==='line'){ctx.fillStyle=col;ctx.fillRect(0,-w/2,r,w);ctx.strokeRect(0,-w/2,r,w)}
  else sector(0,w,r,col,h);ctx.restore();
+ if(!caption)return;
  const y=e.y<74?e.y+e.r+40:e.y-e.r-19;
- drawText(name+' '+(e.timer/60).toFixed(1),Math.min(907,Math.max(e.x,53)),y,'#ffe5ba',15,'center');
+ drawText(warningLabel(e),Math.min(890,Math.max(e.x,70)),y,'#ffe5ba',15,'center');
 }
 function unit(e,player=false){
+ drawRecoil(e,player);
  const r=e.r;
  ctx.save();ctx.translate(e.x,e.y);
  ctx.save();ctx.scale(1,0.52);circle(0,r*.7,r*1.34,'#06121a97');ctx.restore();
  ctx.rotate(e.a);ctx.scale(r/16,r/16);
- const color=player?'#8de0ce':e.flash?'#fff':e.phase===2?'#fc906f':e.color;
+ const color=player?(e.b.main>=0?hue(e.b.main):'#8de0ce'):e.flash?'#fff':e.phase===2?'#fc906f':e.color;
  const outline=player?'#efffd1':'#192631';
  if(player){
   if(e.inv)ctx.globalAlpha=.72;
   shape([[-24,-8],[-10,-13],[8,-10],[10,9],[-13,14],[-18,9],[-27,10],[-21,2]],'#267574',color);
   circle(-3,0,10,'#163546');circle(1,0,8,'#ddc29c');circle(-2,0,7,'#112d3b');
   shape([[2,-5],[14,0],[2,5]],'#fffbd6');
-  shape([[-3,11],[23,9],[32,11],[22,14],[-3,14]],'#fff5c4','#bbae87');
+  if(e.job===1){
+   ctx.fillStyle='#e3bc73';ctx.fillRect(-7,10,24,3);circle(18,11,6,e.b.main>=0?color:'#b79bff');circle(18,11,3,'#fcf6ff');
+  }else for(const k of e.job===2?[-1,1]:[1]){
+   const len=e.job===2?20:32;
+   shape([[-3,11*k],[len-8,9*k],[len,11*k],[len-9,14*k],[-3,14*k]],e.b.main>=0?color:'#fff5c4','#bbae87');
+  }
   if(e.charge)circle(0,0,21,'#ffe994',2);
   if(e.safe)circle(0,0,18,'#ffbd9c',1.5);
  }else if(e.key==='crab'){
@@ -499,80 +2132,328 @@ function unit(e,player=false){
  }
  ctx.restore();
 }
+// World-space effects shared by both cameras. Warm-up outlines show attack direction.
+// Render in world space so the streaks follow the displacement in both cameras.
+function drawRecoil(o,hero){
+ if(!o.stun&&!o.push)return;
+ const color=hero?'#ff956f':'#ffdf8c';
+ ctx.save();ctx.translate(o.x,o.y);
+ if(o.stun){
+  const t=o.stun/o.stunTotal;
+  ctx.lineWidth=3;ctx.strokeStyle=color;ctx.beginPath();
+  ctx.arc(0,0,o.r+8,-Math.PI/2,t*tau-Math.PI/2);ctx.stroke();
+ }
+ if(o.push){
+  ctx.rotate(o.push.angle);
+  const length=Math.min(50,o.push.left*o.push.step*5);
+  for(const side of [-1,0,1]){
+   const y=side*o.r*.85,x=-o.r*.7;
+   shape([[x,y-2],[x-length*(side ? .7 : 1),y],[x,y+2]],color);
+  }
+ }
+ ctx.restore();
+}
+function drawAttack(p){
+ if(p.b.light||p.b.dark){
+  ctx.save();ctx.translate(p.x,p.y);
+  const pulse=p.b.star&&f.effects.find(v=>v.text==='星撃');
+  for(const light of [true,false]){
+   if(!(light?p.b.light:p.b.dark))continue;
+   const active=light===G.isLight(p.b.main);
+   ctx.globalAlpha=active ? .85 : .32;ctx.strokeStyle=light?gold:violet;ctx.lineWidth=active?2:1;
+   const r=active&&(light?p.radiance:p.shadow)?38:32;
+   const tri=new Path2D();
+   for(let i=0;i<3;i++){
+    const angle=(2*i+(light?0:1))*Math.PI/3;
+    tri.lineTo(Math.sin(angle)*r,-Math.cos(angle)*r);
+   }
+   tri.closePath();ctx.stroke(tri);
+   if(pulse){
+    ctx.save();
+    const scale=1+(30-pulse.time)/15;
+    ctx.globalAlpha=pulse.time/30;ctx.scale(scale,scale);ctx.lineWidth=3/scale;
+    ctx.stroke(tri);ctx.restore();
+   }
+  }
+  ctx.restore();
+ }
+ const m=p.action;
+ if(!m||m.kind==='roll')return;
+ const style=R.normal[p.job],normal=m.kind==='light',phase=m.age-m.start;
+ const color=m.main>=0?hue(m.main):normal?style.color:hue(m.element);
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.strokeStyle=color;ctx.lineWidth=2;
+ if(m.radius){
+  if(phase<=0){
+   const r=m.radius,t=m.age/m.start;
+   ctx.fillStyle=color+'1c';ctx.fillRect(0,-r,m.range,2*r);
+   ctx.setLineDash([6,6]);ctx.strokeRect(0,-r,m.range,2*r);ctx.setLineDash([]);
+   circle(0,0,18+t*14,color,2);
+   for(let i=0;i<6;i++){
+    const a=t*3+i*tau/6;circle(32*Math.cos(a),32*Math.sin(a),1+3*t,'#fff5d4');
+   }
+  }
+ }else if(phase<10){
+  const r=m.range,arc=m.angle*Math.PI/180;
+  sector(0,m.angle,r,color+(phase>0?'48':'26'));
+  if(phase>=-1){
+   const sign=m.index%2===1?-1:1,t=Math.min(1,(phase+1)/7);
+   const end=-arc/2+arc*t;
+   ctx.globalAlpha=1-Math.max(0,phase-5)/5;
+   ctx.scale(1,sign);
+   ctx.lineCap='round';
+   for(let i=0;i<3;i++){
+    ctx.beginPath();ctx.arc(0,0,r-4-i*4,Math.max(-arc/2,end-arc*.75),end);
+    ctx.lineWidth=7-i*2;ctx.strokeStyle=[color+'84',color,'#fffbdc'][i];ctx.stroke();
+   }
+   if(m.finisher&&normal){
+    for(let i=0;i<10;i++){
+     const a=arc*(i/9-.5),d=r+phase*(i%3+1);
+     circle(Math.cos(a)*d,Math.sin(a)*d,2,color);
+    }
+   }
+  }
+ }
+ ctx.restore();
+}
+function drawBolts(){
+ for(const q of f.bolts){
+  const col=q.move.main>=0?hue(q.move.main):R.normal[1].color;
+  ctx.save();ctx.translate(q.x,q.y);ctx.rotate(Math.atan2(q.dy,q.dx));
+  const r=q.move.radius,trail=Math.min(q.move.range-q.left,q.move.finisher?95:58);
+  const grad=ctx.createLinearGradient(-trail,0,0,0);
+  grad.addColorStop(0,col+'00');grad.addColorStop(1,col+'ee');
+  shape([[-trail,0],[0,-r],[r,0],[0,r]],grad);
+  ctx.shadowColor=col;ctx.shadowBlur=13;
+  circle(0,0,r,col);circle(0,0,r*.58,'#fffedf');
+  if(q.move.finisher){
+   ctx.strokeStyle='#fff6af';ctx.lineWidth=2;
+   ctx.beginPath();ctx.ellipse(0,0,r*.6,r*1.55,0,0,tau);ctx.stroke();
+   for(const k of [-1,1])circle(-trail*.55,k*r,2.5,'#ffe795');
+  }
+  ctx.restore();
+ }
+}
+const quarter=makeQuarter();
+function stanceHud(p,y){
+ const b=p.b,light=G.isLight(b.main);
+ if(b.light||b.dark){
+  const top=y>100?y-25:y+55;
+  const tag=light&&b.light?'△ 光'+(b.light===2?'・上位':''):!light&&b.dark?'▽ 闇'+(b.dark===2?'・上位':''):'覚醒待機';
+  const info=[tag,p.radiance?'光撃 '+(p.radiance/60).toFixed(1)+'秒':'',b.dark?'蓄積 '+p.shadow+'/'+awakening.capacity[b.dark]:''];
+  if(b.star){
+   const left=awakening.window-(f.t-p.lastContact);
+   info.push(light===G.isLight(b.sub)?'六芒星 ・ 同系統':p.lastSide!==null&&left>=0?'星撃へ '+(p.lastSide?'闇':'光')+' '+(left/60).toFixed(1)+'秒':'六芒星');
+  }
+  ctx.fillStyle='#0a1b27df';ctx.fillRect(10,top,342,25);
+  drawText(info.filter(Boolean).join('　'),22,top+17,light?gold:violet,14);
+ }
+ const {main,sub,traits}=p.b;
+ const extra=p.charge?'返響 '+(p.charge/60).toFixed(1):main===4?'雷 '+p.volts+'/4':traits.critical?'会心 '+p.landed%5+'/5':'';
+ if(extra)drawText(extra,544,y+22,'#ffe4b4',13,'right');
+ if(main<0){
+  drawText('職技属性  '+elName(p.b.element),367,y+44,'#bfd2d6',14);
+  return;
+ }
+ drawText('◆ '+elName(main)+' '+R.stances[main].name,367,y+44,hue(main),14);
+ if(sub<0)return;
+ drawText(label('swap')+' › '+elName(sub),452,y+44,hue(sub),14);
+ drawText(p.swapCd?(Math.ceil(p.swapCd/6)/10).toFixed(1):'可',544,y+44,p.swapCd?'#ffdf9a':'#8cebd4',13,'right');
+ meter(453,y+48,90,3,1-p.swapCd/p.b.swapFrames,hue(sub));
+}
 function paint(){
- const p=f.p;terrain();
+ const p=f.p;
+ ctx.save();
+ if(opt.shake&&shake>0){
+  ctx.translate(Math.sin(shake*5)*shake*.52,Math.cos(shake*4)*shake*.4);
+  ctx.translate(-6,-4);ctx.scale(1.013,1.016);
+ }
+ if(opt.camera==='quarter')quarter.ground();
+ else{
+ terrain();
  for(const e of f.mobs)if(e.mode==='warn')warn(e);
  for(const e of f.mobs){
   unit(e);
+  if(e.frozen||e.slow){
+   circle(e.x,e.y,e.r+4,e.frozen?'#cdf6ff':'#78b8ed',e.frozen?4:1.5);
+   drawText(e.frozen?'凍結':'鈍足',e.x,e.y+5,'#cdf6ff',12,'center');
+  }
   meter(Math.min(903,Math.max(5,e.x-26)),Math.max(5,e.y-e.r-12),52,5,e.hp/e.max,'#fcaa82');
-  if(e.mode==='recover'&&e.timer>25)drawText('隙',e.x,Math.min(e.y+e.r+21,531),'#cdeadf',12,'center');
+  if(e.stun||e.mode==='recover'&&e.timer>25)drawText(e.stun?'怯み':'隙',e.x,Math.min(e.y+e.r+21,531),'#cdeadf',12,'center');
  }
- const m=p.action;
- if(m&&m.kind!=='roll'){
-  ctx.save();ctx.translate(p.x,p.y);ctx.lineWidth=2;
-  const clr=m.kind==='light'?'#9de8d9':R.elements[p.b.element]?.color||'#f2d095';
-  ctx.strokeStyle=clr;
-  if(m.age<=m.start+6)sector(p.a,m.angle,m.range,clr+(m.age>m.start?'88':'20'));
+ drawAttack(p);
+ drawBolts();
+ unit(p,true);
+ for(const v of f.effects){
+  ctx.save();ctx.globalAlpha=Math.min(1,v.time/14);
+  if(v.from){ctx.strokeStyle=v.color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(v.from.x,v.from.y);ctx.lineTo(v.x,v.y);ctx.stroke()}
+  if(v.radius)circle(v.x,v.y,v.radius*Math.min(1,(31-v.time)/9),v.color,2);
+  const x=v.text==='中断'?v.x-36:v.x;
+  drawText(v.text,Math.max(46,Math.min(914,x)),Math.max(20,v.y-28-(30-v.time)),v.color,14,'center');
   ctx.restore();
  }
- unit(p,true);
- const uiY=p.y<95?474:10;
+ if(opt.numbers)for(const n of damage){
+  drawText(n.text,n.x,n.y-(36-n.life)*.8,n.color,16,'center');
+ }
+ }
+ ctx.restore();
+ const uiY=opt.camera==='quarter'?(p.y<45?479:5):p.y<95?474:10;
  ctx.fillStyle='#0a1b27d9';ctx.fillRect(10,uiY,940,55);
  drawText('HP '+p.hp+' / '+p.b.hp,23,uiY+23);
  meter(24,uiY+33,170,8,p.hp/p.b.hp,p.hp<p.b.hp*.3?'#ee8268':'#75d6ac');
- drawText('U  薬 ×'+p.vials,216,uiY+23);
- drawText('K  回避 '+(p.dodge?(p.dodge/60).toFixed(1):'可'),216,uiY+44,'#94e4d4');
- drawText('L  '+R.jobs[p.job].skill+' '+(p.cd?(p.cd/60).toFixed(1):'可'),367,uiY+23,'#ffdf9a');
- drawText(p.charge?'返響  ×1.35  '+(p.charge/60).toFixed(1)+'秒':'属性  '+elName(p.b.element),367,uiY+44,'#fde0a6');
+ drawText(label('heal')+'  薬 ×'+p.vials,216,uiY+23);
+ if(p.stun){
+  drawText('怯み',216,uiY+44,'#ffb69a',15);
+  meter(257,uiY+36,83,6,p.stun/p.stunTotal,'#ff956f');
+ }else drawText(label('roll')+'  回避 '+(p.second&&p.action?.kind!=='roll'?'もう一度':p.dodge?(p.dodge/60).toFixed(1):'可'),216,uiY+44,'#94e4d4');
+ drawText(label('skill')+'  '+R.jobs[p.job].skill+' '+(p.cd?(p.cd/60).toFixed(1):'可'),367,uiY+23,'#ffdf9a');
+ stanceHud(p,uiY);
  const boss=f.mobs.find(e=>e.key==='bell');
  drawText(boss?boss.name+'　'+(boss.phase===1?'一':'二')+'相　'+boss.hp:G.room(f.id).name+'　残り '+f.mobs.length+' 体',557,uiY+23);
  if(boss)meter(559,uiY+33,210,8,boss.hp/boss.max,'#e1b16f');
- else drawText('残り '+f.a.time+' 刻',557,uiY+44,'#a6bcb7');
- drawText('あと '+Math.ceil((R.settings.limit-f.t)/60)+' 秒',926,uiY+32,'#c5d5d0',16,'right');
+ else drawText((G.room(f.id).reinforcements?'第 '+f.wave+' / 2 波　':'')+'残り '+f.a.time+' 刻',557,uiY+44,'#a6bcb7');
+ const style=R.normal[p.job],index=p.action?.kind==='light'?p.action.index+1:p.chain?p.combo:0;
+ drawText('あと '+Math.ceil((R.settings.limit-f.t)/60)+' 秒',937,uiY+21,'#c5d5d0',14,'right');
+ drawText(index===style.steps.length?style.finish:style.name,855,uiY+44,style.color,13,'right');
+ const w=74/style.steps.length;
+ for(let i=0;i<style.steps.length;i++){
+  ctx.fillStyle=i<index?style.color:'#3f5763';ctx.fillRect(863+w*i,uiY+35,w-3,8);
+ }
  if(toastAt>f.t)drawText(toast,480,uiY>100?56:100,'#fbda97',21,'center');
 }
+let shake=0,damage=[],highlights;
+function trackPerks(a,t,wasAction){
+ const count=name=>{highlights[name]=(highlights[name]||0)+1};
+ if(f.events.includes('swap'))count('属性切替');
+ for(const [event,name] of [['haste','光加速'],['radiance','光撃'],['release','闇放出'],['star','星撃']]){
+  if(f.events.includes(event))count(name);
+ }
+ if(f.events.includes('skill')){
+  if(t.slow)count('冷気');
+  if(t.freeze&&a?.boost)count('凍結');
+  if(a?.boost)count('返響職技');
+ }
+ if(f.lightHit){
+  if(t.sweep)count('広刃');
+  if(f.lightHit.finisher){
+   count(R.normal[f.p.job].finish);
+   if(t.heavy)count('強打');
+   if(t.reach)count('氷刃');
+   if(t.spark)count('帯電');
+  }
+ }
+ for(const v of f.effects)if(v.time===30&&['会心','反撃','追爆','連鎖','放電','氷結','継ぎ風'].includes(v.text))count(v.text);
+ if(a?.fast&&a!==wasAction)count('速撃');
+ if(t.potion&&f.events.includes('heal'))count('調薬');
+ if(t.flow&&f.events.includes('perfect'))count('湧水');
+ if(f.events.includes('hit')){
+  if(f.events.includes('brace'))count('構え');
+  if(t.poise)count('踏ん張り');
+ }
+ if(t.regen&&f.t%180===0&&f.effects.some(v=>v.time===30&&v.text.startsWith('+')))count('再生');
+ if(a!==wasAction&&a?.kind==='roll'){
+  if(t.agile)count('早足');
+  if(t.double&&!f.p.second)count('二段回避');
+ }
+}
+function tickView(input){
+ // Track HP around a single simulation step. Visual options never enter the battle rules.
+ const before=opt.numbers?[f.p,...f.mobs].map(u=>[u,u.hp]):[];
+ const wasAction=f.p.action;
+ G.tick(f,input);
+ quarter.advance(input);
+ const a=f.p.action,t=f.p.b.traits;
+ trackPerks(a,t,wasAction);
+ let note='';
+ if(a?.fast&&a!==wasAction)note='風 ・ 速撃';
+ if(f.lightHit?.finisher){
+  note=[t.heavy?'火 ・ 強打':'',t.reach?'氷 ・ 氷刃':'',t.spark?'雷 ・ 帯電':''].filter(Boolean).join('　');
+ }
+ if(f.events.includes('brace'))note='土 ・ 構え';
+ if(t.potion&&f.events.includes('heal'))note='水 ・ 調薬';
+ if(f.events.includes('swap')){
+  const i=f.p.b.main;
+  note=elName(i)+'　◇　'+R.stances[i].name;updateTip();
+ }
+ if(f.events.includes('star'))note='六芒星　・　星撃';
+ if(f.events.includes('wave')){toast='第 2 波　　錨番と殻歩きが接近';toastAt=f.t+75}
+ else if(note){toast=note;toastAt=f.t+38}
+ shake=f.events.includes('hit')?9:Math.max(0,shake-1);
+ damage=damage.filter(n=>--n.life>0);
+ for(const [u,hp] of before){
+  if(u.hp<hp)damage.push({x:Math.max(22,Math.min(938,u.x+16)),y:Math.max(55,u.y-15),
+   text:'−'+(hp-u.hp),color:u===f.p?'#ff9879':'#ffdf99',life:36});
+ }
+}
+function updateTip(){
+ const {main,sub}=f.p.b;
+ const stance=main<0?R.normal[c.job].hint:'◆ '+elName(main)+' ・ '+R.stances[main].text+
+  (sub<0?'':'　／　'+label('swap')+' で'+elName(sub)+'に切替');
+ $('tip').textContent=G.room(f.id).tip+'　'+stance;
+}
 function fight(id){
- f=G.start(c,id);keys.clear();press.clear();paused=false;toastAt=0;acc=0;
+ damage=[];shake=0;highlights={};
+ f=G.start(c,id);controls.clear();paused=false;toastAt=0;acc=0;
  $('pause').hidden=true;$('view').hidden=true;$('field').hidden=false;$('pauseKey').hidden=false;
- $('tip').textContent=G.room(id).tip+'　赤は攻撃予告。攻撃方向は開始時の最寄りの敵。敵を通過可能。命中直前の回避で次の職技を強化。';
+ updateTip();
  $('field').scrollIntoView({block:'nearest'});paint();
+}
+let unlockAt=0;
+function victory(){
+ const prev=c,room=G.room(f.id);
+ total+=f.t;c=G.finish(f);
+ msg=room.name+'を突破。'+(f.id==='Y'?'薬1本を補充（上限2）。':'')+'次に試したい技を選ぼう。';
+ toastAt=0;shake=0;paint();beep('win');
+ $('pauseKey').hidden=true;$('tip').textContent='';
+ const sheet=$('clearSheet');
+ const reward={B:'護符　焼印の留金・潮読の玻璃',X:'護符　錨の環',C:'灯台下の酒場が開いた',Y:'帆布の帯・薬を補充',D:'休息が可能になった'}[f.id]||'';
+ const defense=[f.staggers?'敵の怯み '+f.staggers+'回':'',f.breaks?'予告阻止 '+f.breaks+'回':'',f.cancels?'職技中断 '+f.cancels+'回':'',f.blocked?'岩鎧で '+f.blocked+' 軽減':'',f.absorbed?'吸収で '+f.absorbed+' 回復':''].filter(Boolean).join('　');
+ const special=['光加速','光撃','闇放出','星撃'];
+ const awakened=special.filter(name=>highlights[name]).map(name=>name+' ×'+highlights[name]).join('　');
+ const feats=Object.entries(highlights).filter(([name])=>!special.includes(name)).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([name,n])=>name+' ×'+n).join('　');
+ sheet.innerHTML='<div><div class="eyebrow">◇　'+(c.won?'FINAL TIDE':'STAGE CLEAR')+'　◇</div>'+
+  '<h2>'+room.name+'　踏破</h2><p>戦闘 '+(f.t/60).toFixed(1)+'秒　 返響 '+f.perfect+'回　 被弾 '+f.hits+'回</p>'+
+  (defense?'<p class="eyebrow">'+defense+'</p>':'')+
+  (awakened?'<p class="eyebrow">'+awakened+'</p>':'')+
+  (feats?'<p class="eyebrow">'+feats+'</p>':'')+
+  '<strong>経験値 ＋'+room.xp+'　 職経験値 ＋'+room.jp+'</strong>'+
+  '<p>Lv '+prev.b.lv+(prev.b.lv===c.b.lv?'':' → '+c.b.lv)+'　 職Lv '+prev.b.jlv+' → '+c.b.jlv+'　 属性 ＋'+G.left(c)+'点</p>'+
+  (reward?'<p class="fine">'+reward+'</p>':'')+'<button id="proceed" class="primary" disabled>成長へ進む</button></div>';
+ sheet.hidden=false;
+ f=null;controls.clear();unlockAt=last+850;
+ $('proceed').onclick=()=>{
+  if(unlockAt||sheet.hidden)return;
+  sheet.hidden=true;sheet.replaceChildren();controls.clear();hub();controls.hints();
+ };
 }
 function settle(){
  const id=f.id,win=f.status==='win';
- if(win){total+=f.t;c=G.finish(f);msg=G.room(id).name+'を突破。経験値＋'+G.room(id).xp+'、職経験値＋50。'+(id==='Y'?'薬1本を補充（上限2）。':'');beep('win');hub();return}
+ if(win){victory();return}
  deaths++;const why=f.status==='down'?'倒れた':'潮に追いつかれた';
  show('<div class="panel"><h2>'+why+'　／　'+G.room(id).name+'</h2><p>被弾 '+f.hits+' 回　返響 '+f.perfect+' 回　残敵 '+f.mobs.length+' 体</p><p>'+G.room(id).tip+'</p><p>この戦闘の前まで巻き戻しました。残り刻や薬は失いません。</p><div class="row"><button id="retry" class="primary">再挑戦</button><button id="change">進路・護符に戻る</button><button id="restart">最初から</button></div></div>');
  f=null;$('retry').onclick=()=>fight(id);$('change').onclick=()=>{msg='戦闘前に戻った。';hub()};$('restart').onclick=title;
 }
-function pause(on){
- if(!f)return;paused=on;keys.clear();press.clear();$('pause').hidden=!on;
- $('pauseKey').textContent=on?'再開 Esc':'一時停止 Esc';
+function pause(on,reason='一時停止中'){
+ if(!f)return;
+ paused=on;controls.clear();$('pause').hidden=!on;
+ $('stopReason').textContent=reason;
+ controls.hints();
 }
 $('pauseKey').onclick=()=>{pause(!paused);$('pauseKey').blur()};
 $('resume').onclick=()=>pause(false);
-addEventListener('blur',()=>pause(true));
-addEventListener('keydown',e=>{
- if(!f||e.ctrlKey||e.metaKey||e.altKey)return;
- if(e.code==='Escape'&&!e.repeat)pause(!paused);
- if(paused)return;
- if(e.code.startsWith('Arrow'))e.preventDefault();
- if(!e.repeat)press.add(e.code);
- keys.add(e.code);
-});
-addEventListener('keyup',e=>keys.delete(e.code));
-const axis=(a,b)=>Number(keys.has(a)||keys.has(b));
 let last=0,acc=0;
 function frame(now){
+ controls.poll(now);
+ if(unlockAt&&now>=unlockAt){
+  controls.clear();unlockAt=0;$('proceed').disabled=false;
+ }
  if(f&&!paused){
   acc+=Math.min(100,now-last);
   while(acc>=1000/60&&f){
    acc-=1000/60;
-   G.tick(f,{dx:axis('KeyD','ArrowRight')-axis('KeyA','ArrowLeft'),dy:axis('KeyS','ArrowDown')-axis('KeyW','ArrowUp'),
-    roll:press.has('KeyK'),attack:keys.has('KeyJ')||press.has('KeyJ'),skill:press.has('KeyL'),heal:press.has('KeyU')});
-   press.clear();
+   tickView(controls.read());
    for(const k of f.events){
-    beep(k);
-    const t={perfect:'返響　次の職技 ×1.35',phase:'二相　内鐘に注意',heal:'薬を使用',hit:'被弾'};
+    beep(k==='swap'?'ok':k==='wave'?'phase':k);
+    const t={perfect:'返響　次の職技 ×1.35',phase:'二相　内鐘に注意',heal:'薬を使用',hit:'被弾',cancel:R.jobs[c.job].skill+'　中断'};
     if(t[k]){toast=t[k];toastAt=f.t+35}
    }
    if(f.status!=='play')settle();
@@ -581,7 +2462,7 @@ function frame(now){
  }
  last=now;requestAnimationFrame(frame);
 }
-title();requestAnimationFrame(frame);
+title();controls.hints();requestAnimationFrame(frame);
 
 </script>
 </html>
